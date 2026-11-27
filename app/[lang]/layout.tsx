@@ -96,10 +96,9 @@ const fontG = localFont({
   variable: "--font-g",
   display: "swap",
   src: [
-    { path: "../fonts/g-400.otf", weight: "400", style: "normal" },
-    { path: "../fonts/g-400i.otf", weight: "400", style: "italic" },
-    { path: "../fonts/g-700.otf", weight: "700", style: "normal" },
-    { path: "../fonts/g-900.otf", weight: "900", style: "normal" },
+    { path: "../fonts/g-400.woff2", weight: "400", style: "normal" },
+    { path: "../fonts/g-400i.woff2", weight: "400", style: "italic" },
+    { path: "../fonts/g-700.woff2", weight: "700", style: "normal" },
   ],
 });
 
