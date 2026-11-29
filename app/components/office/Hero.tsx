@@ -14,7 +14,7 @@ export default function Hero({ dict }: Props) {
         ariaLabel="Family Office"
       />
 
-      <div className="relative md:absolute flex flex-col items-start justify-end md:top-20 xl:top-24 md:h-[calc(100vh-5rem)] xl:h-[calc(100vh-6rem)] z-10 w-full bg-navy md:bg-transparent px-5 sm:px-10 xl:px-20 pt-6 md:pt-0 pb-8 md:pb-10 xl:pb-14">
+      <div className="relative md:absolute flex flex-col items-start justify-end md:top-20 xl:top-24 md:h-[calc(100vh-5rem)] xl:h-[calc(100vh-6rem)] z-10 w-full bg-navy md:bg-transparent px-5 sm:px-10 xl:px-20 pt-6 md:pt-0 pb-28 md:pb-10 xl:pb-14">
         <ScrollReveal
           as="p"
           variant="fade-up"

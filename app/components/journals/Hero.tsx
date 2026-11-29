@@ -9,7 +9,7 @@ export default function Hero({ dict }: Props) {
   return (
     <section
       data-scroll-section
-      className="relative h-screen overflow-hidden bg-white pt-0 flex flex-col-reverse lg:flex-row justify-center items-center px-5 sm:px-10 xl:px-20"
+      className="relative h-full py-24 md:h-screen overflow-hidden bg-white md:py-0 flex flex-col-reverse lg:flex-row justify-center items-center px-5 sm:px-10 xl:px-20"
     >
       <div className="relative z-10 flex flex-col max-w-xl">
         <ScrollReveal
