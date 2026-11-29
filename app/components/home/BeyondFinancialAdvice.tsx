@@ -8,8 +8,17 @@ type Props = { dict: BeyondFinancialAdviceDict, lang: Locale };
 
 export default function BeyondFinancialAdvice({ dict, lang }: Props) {
   return (
-    <section data-scroll-section className="mt-40 relative min-h-screen text-white">
-      <Parallax speed={0.08} data-scroll className="absolute inset-0">
+    <section data-scroll-section className="mt-40 relative md:min-h-screen text-white">
+      {/* Mobile: full image at its natural ratio, content below on navy */}
+      <Image
+        src="/home/beach-family-sunset.webp"
+        alt="Family playing at the beach during sunset"
+        width={1440}
+        height={927}
+        sizes="100vw"
+        className="block md:hidden w-full h-auto"
+      />
+      <Parallax speed={0.08} data-scroll className="hidden md:block absolute inset-0">
         <Image
           src="/home/beach-family-sunset.webp"
           alt="Family playing at the beach during sunset"
@@ -19,7 +28,7 @@ export default function BeyondFinancialAdvice({ dict, lang }: Props) {
         />
       </Parallax>
 
-      <div className="relative flex flex-col justify-between items-start h-full z-10 gap-20 md:gap-32 lg:gap-40 xl:gap-52.5 pt-20 md:pt-24 lg:pt-28 xl:pt-31">
+      <div className="relative flex flex-col justify-between items-start h-full z-10 bg-navy md:bg-transparent gap-8 md:gap-32 lg:gap-40 xl:gap-52.5 pt-10 md:pt-24 lg:pt-28 xl:pt-31">
         <div className="w-full sm:w-fit relative flex flex-col pb-6 px-5 sm:px-10 xl:px-20 items-start justify-start gap-6 sm:gap-10 lg:gap-14 sm:flex-row sm:items-end">
           <div>
             <ScrollReveal
@@ -49,7 +58,7 @@ export default function BeyondFinancialAdvice({ dict, lang }: Props) {
           >
             <a
               href={`/${lang}/stories`}
-              className="inline-flex items-center justify-center rounded-[15px] border border-[#88643B] h-9.5 w-40 md:w-49.5 font-saira font-normal text-[14px] sm:text-[15px] md:text-[16px] lg:text-[17px] xl:text-[18px] leading-none tracking-normal text-center text-[#88643B] transition-colors duration-300 ease-in-out hover:bg-gold hover:text-white"
+              className="inline-flex items-center justify-center rounded-[15px] border border-[#88643B] h-9.5 w-40 md:w-49.5 font-saira font-normal text-[14px] sm:text-[15px] md:text-[16px] lg:text-[17px] xl:text-[18px] leading-none tracking-normal text-center text-white md:text-[#88643B] transition-colors duration-300 ease-in-out hover:bg-gold hover:text-white"
             >
               {dict.cta}
             </a>
@@ -62,7 +71,7 @@ export default function BeyondFinancialAdvice({ dict, lang }: Props) {
           />
         </div>
 
-        <div className="mt-8 md:mt-12 lg:mt-16 grid grid-cols-1 grid-rows-[auto_auto_auto_auto] gap-x-4 md:gap-x-6 gap-y-0 space-y-10 pt-8 md:pt-12 pb-8 md:pb-12 px-5 sm:px-10 xl:px-20 sm:grid-cols-2 lg:grid-cols-5 bg-[#88643B]/50 backdrop-blur-xs">
+        <div className="mt-0 md:mt-12 lg:mt-16 grid grid-cols-1 grid-rows-[auto_auto_auto_auto] gap-x-4 md:gap-x-6 gap-y-0 space-y-10 pt-8 md:pt-12 pb-8 md:pb-12 px-5 sm:px-10 xl:px-20 sm:grid-cols-2 lg:grid-cols-5 bg-[#88643B] md:bg-[#88643B]/50 md:backdrop-blur-xs">
           {dict.pillars.map((pillar, index) => (
             <ScrollReveal
               key={pillar.number}

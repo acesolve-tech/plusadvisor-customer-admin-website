@@ -1,5 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+} from "lucide-react";
 import type { JournalsGridDict, Locale } from "../../[lang]/dictionaries";
 import {
   getAllPosts,
@@ -143,14 +149,14 @@ export default async function JournalsGrid({
             href={pageHref(1)}
             disabled={currentPage === 1}
           >
-            &laquo;
+            <ChevronsLeft className="size-6 md:size-[26px] lg:size-7" strokeWidth={1.5} aria-hidden />
           </PagerArrow>
           <PagerArrow
             label="Previous page"
             href={pageHref(Math.max(1, currentPage - 1))}
             disabled={currentPage === 1}
           >
-            &lsaquo;
+            <ChevronLeft className="size-6 md:size-[26px] lg:size-7" strokeWidth={1.5} aria-hidden />
           </PagerArrow>
 
           {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => {
@@ -178,14 +184,14 @@ export default async function JournalsGrid({
             href={pageHref(Math.min(totalPages, currentPage + 1))}
             disabled={currentPage === totalPages}
           >
-            &rsaquo;
+            <ChevronRight className="size-6 md:size-[26px] lg:size-7" strokeWidth={1.5} aria-hidden />
           </PagerArrow>
           <PagerArrow
             label="Last page"
             href={pageHref(totalPages)}
             disabled={currentPage === totalPages}
           >
-            &raquo;
+            <ChevronsRight className="size-6 md:size-[26px] lg:size-7" strokeWidth={1.5} aria-hidden />
           </PagerArrow>
         </ScrollReveal>
       </div>
@@ -225,7 +231,7 @@ function PagerArrow({
   children: React.ReactNode;
 }) {
   const className =
-    "text-gold text-[24px] sm:text-[24px] md:text-[26px] lg:text-[28px] leading-none transition-opacity duration-300";
+    "inline-flex items-center justify-center text-gold transition-opacity duration-300";
   if (disabled) {
     return (
       <span

@@ -7,14 +7,14 @@ type Props = { dict: HeroDict };
 
 export default function Hero({ dict }: Props) {
   return (
-    <section data-scroll-section className="relative pt-0">
+    <section data-scroll-section className="relative pt-20 xl:pt-24">
       <HeroBackground
         src={dict.background ?? ""}
         fallback="/about/about-video.mp4"
         ariaLabel="About Plus Advisor"
       />
 
-      <div className="absolute flex flex-col items-start justify-end top-0 h-screen z-10 w-full px-5 sm:px-10 xl:px-20 pb-8 md:pb-10 xl:pb-14">
+      <div className="relative md:absolute flex flex-col items-start justify-end md:top-20 xl:top-24 md:h-[calc(100vh-5rem)] xl:h-[calc(100vh-6rem)] z-10 w-full bg-navy md:bg-transparent px-5 sm:px-10 xl:px-20 pt-6 md:pt-0 pb-8 md:pb-10 xl:pb-14">
         <ScrollReveal
           as="p"
           variant="fade-up"
@@ -43,7 +43,7 @@ export default function Hero({ dict }: Props) {
           variant="fade-in"
           delay={1500}
           duration={1400}
-          className="mt-4 md:mt-6 xl:mt-16"
+          className="hidden md:block mt-4 md:mt-6 xl:mt-16"
         >
           <Image
             src="/home/mouse-scroll.svg"

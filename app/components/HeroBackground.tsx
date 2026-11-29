@@ -22,7 +22,7 @@ export default function HeroBackground({ src, fallback, ariaLabel }: Props) {
         playsInline
         preload="auto"
         aria-label={ariaLabel}
-        className="block h-screen w-full object-cover"
+        className="block w-full h-auto md:h-[calc(100vh-5rem)] xl:h-[calc(100vh-6rem)] md:object-cover"
       />
     );
   }
@@ -33,7 +33,7 @@ export default function HeroBackground({ src, fallback, ariaLabel }: Props) {
       key={media}
       src={media}
       alt={ariaLabel ?? ""}
-      className="block h-screen w-full object-cover"
+      className="block w-full h-auto md:h-[calc(100vh-5rem)] xl:h-[calc(100vh-6rem)] md:object-cover"
     />
   );
 }

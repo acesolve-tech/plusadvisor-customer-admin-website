@@ -5,20 +5,21 @@ type Props = { eyebrow: string; title: string; image: string };
 
 export default function Hero({ eyebrow, title, image }: Props) {
   return (
-    <section data-scroll-section className="relative pt-0">
-      <div className="relative h-screen w-full">
+    <section data-scroll-section className="relative pt-20 xl:pt-24">
+      <div className="relative w-full md:h-[calc(100vh-5rem)] xl:h-[calc(100vh-6rem)]">
         <Image
           src={image}
           alt=""
-          fill
+          width={1920}
+          height={1080}
           priority
           sizes="100vw"
-          className="object-cover"
+          className="block w-full h-auto md:absolute md:inset-0 md:h-full md:object-cover"
         />
-        <div className="absolute inset-0 bg-linear-to-t from-black/70 via-black/30 to-transparent" />
+        <div className="hidden md:block absolute inset-0 bg-linear-to-t from-black/70 via-black/30 to-transparent" />
       </div>
 
-      <div className="absolute flex flex-col items-start justify-end top-0 h-screen z-10 w-full px-5 sm:px-10 xl:px-20 pb-8 md:pb-10 xl:pb-14">
+      <div className="relative md:absolute flex flex-col items-start justify-end md:top-20 xl:top-24 md:h-[calc(100vh-5rem)] xl:h-[calc(100vh-6rem)] z-10 w-full bg-navy md:bg-transparent px-5 sm:px-10 xl:px-20 pt-6 md:pt-0 pb-8 md:pb-10 xl:pb-14">
         <ScrollReveal
           as="p"
           variant="fade-up"
