@@ -1,5 +1,5 @@
 import { getApps, initializeApp, type FirebaseApp } from "firebase/app";
-import { getAuth, GoogleAuthProvider, type Auth } from "firebase/auth";
+import { getAuth, type Auth } from "firebase/auth";
 import { getFirestore, type Firestore } from "firebase/firestore";
 import { getStorage, type FirebaseStorage } from "firebase/storage";
 
@@ -12,8 +12,12 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
+const PROVISIONING_APP_NAME = "user-provisioning";
+
 function getFirebaseApp(): FirebaseApp {
-  return getApps()[0] ?? initializeApp(firebaseConfig);
+  return (
+    getApps().find((a) => a.name === "[DEFAULT]") ?? initializeApp(firebaseConfig)
+  );
 }
 
 export function getFirebaseAuth(): Auth {
@@ -28,4 +32,12 @@ export function getFirebaseStorageInstance(): FirebaseStorage {
   return getStorage(getFirebaseApp());
 }
 
-export const googleProvider = new GoogleAuthProvider();
+// A second, separate Firebase app used only to create new user accounts.
+// createUserWithEmailAndPassword() signs the new user in on whichever app it
+// runs on; running it here keeps the Super Admin's own session untouched.
+export function getProvisioningAuth(): Auth {
+  const app =
+    getApps().find((a) => a.name === PROVISIONING_APP_NAME) ??
+    initializeApp(firebaseConfig, PROVISIONING_APP_NAME);
+  return getAuth(app);
+}

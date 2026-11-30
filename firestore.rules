@@ -1,0 +1,93 @@
+rules_version = '2';
+
+// Admin roles live in /whitelist/{lowercase email}.role:
+//   super_admin      everything, including /whitelist (accounts & roles)
+//   admin            everything except /whitelist
+//   article_manager  journals only
+//   market_manager   market updates only
+// Entries created before roles existed have no role and count as super_admin.
+// Keep in sync with app/admin/lib/roles.ts.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null && request.auth.token.email is string;
+    }
+    function myEmail() {
+      return request.auth.token.email.lower();
+    }
+    function myAccount() {
+      return /databases/$(database)/documents/whitelist/$(myEmail());
+    }
+    function hasRole(roles) {
+      return signedIn()
+        && exists(myAccount())
+        && get(myAccount()).data.get('role', 'super_admin') in roles;
+    }
+    function isSuperAdmin() { return hasRole(['super_admin']); }
+    function isAdmin() { return hasRole(['super_admin', 'admin']); }
+    function canManageJournals() { return hasRole(['super_admin', 'admin', 'article_manager']); }
+    function canManageMarket() { return hasRole(['super_admin', 'admin', 'market_manager']); }
+
+    // Accounts & roles.
+    match /whitelist/{email} {
+      function validAccount() {
+        return request.resource.data.email == email
+          && request.resource.data.role in ['super_admin', 'admin', 'article_manager', 'market_manager'];
+      }
+      // Each user can read their own entry (the login access check);
+      // only Super Admins can see everyone.
+      allow get: if signedIn() && (email == myEmail() || isSuperAdmin());
+      allow list: if isSuperAdmin();
+      allow create: if isSuperAdmin() && validAccount();
+      // Nobody can change their own role, and the owner must stay Super Admin.
+      allow update: if isSuperAdmin()
+        && validAccount()
+        && email != myEmail()
+        && (email != 'kelsonsusilo@gmail.com' || request.resource.data.role == 'super_admin');
+      allow delete: if isSuperAdmin()
+        && email != myEmail()
+        && email != 'kelsonsusilo@gmail.com';
+    }
+
+    // Public website content.
+    match /site-content/{path=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Journals. The public site reads them directly, and every article view
+    // increments `views` by exactly 1 without signing in.
+    match /journals/{id} {
+      function isViewIncrement() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views'])
+          && request.resource.data.views == resource.data.get('views', 0) + 1;
+      }
+      allow read: if true;
+      allow create, delete: if canManageJournals();
+      allow update: if canManageJournals() || isViewIncrement();
+    }
+
+    match /market-updates/{path=**} {
+      allow read: if true;
+      allow write: if canManageMarket();
+    }
+
+    match /settings/market {
+      allow read: if true;
+      allow write: if canManageMarket();
+    }
+
+    match /settings/{other} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // The public contact form creates submissions; only admins can read them.
+    match /contact-submissions/{id} {
+      allow create: if true;
+      allow read, update, delete: if isAdmin();
+    }
+  }
+}

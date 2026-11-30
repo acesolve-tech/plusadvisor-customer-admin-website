@@ -1,0 +1,42 @@
+rules_version = '2';
+
+// Uploads by admin role (see firestore.rules for the role list). Files are
+// publicly readable because the website displays them.
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function account() {
+      return /databases/(default)/documents/whitelist/$(request.auth.token.email.lower());
+    }
+    function hasRole(roles) {
+      return request.auth != null
+        && request.auth.token.email is string
+        && firestore.exists(account())
+        && firestore.get(account()).data.get('role', 'super_admin') in roles;
+    }
+    // Deletes have no incoming file; uploads must stay under 500 MB.
+    function sizeOk() {
+      return request.resource == null || request.resource.size < 500 * 1024 * 1024;
+    }
+
+    match /{allPaths=**} {
+      allow read: if true;
+    }
+
+    // Journal cover and inline images.
+    match /journal/{path=**} {
+      allow write: if hasRole(['super_admin', 'admin', 'article_manager']) && sizeOk();
+    }
+
+    // Market update PDFs.
+    match /market-updates/{path=**} {
+      allow write: if hasRole(['super_admin', 'admin', 'market_manager']) && sizeOk();
+    }
+
+    // Site content media (hero videos, section images).
+    match /site-content/{path=**} {
+      allow write: if hasRole(['super_admin', 'admin']) && sizeOk();
+    }
+  }
+}

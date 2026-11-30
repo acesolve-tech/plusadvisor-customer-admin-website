@@ -3,25 +3,34 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "./AuthProvider";
+import {
+  ROLE_LABELS,
+  SECTION_PATHS,
+  canAccessPath,
+  canAccessSection,
+  type AdminSection,
+} from "../lib/roles";
 
-const NAV_ITEMS = [
-  { href: "/admin", label: "Dashboard", exact: true },
-  { href: "/admin/content", label: "Site Content" },
-  { href: "/admin/journal", label: "Journal" },
-  { href: "/admin/market-update", label: "Market Update" },
-  { href: "/admin/contact", label: "Contact Us" },
-  { href: "/admin/whitelist", label: "Whitelist" },
-] as const;
+const NAV_ITEMS: { section: AdminSection; label: string; exact?: boolean }[] = [
+  { section: "dashboard", label: "Dashboard", exact: true },
+  { section: "content", label: "Site Content" },
+  { section: "journal", label: "Journal" },
+  { section: "market-update", label: "Market Update" },
+  { section: "contact", label: "Contact Us" },
+  { section: "users", label: "Users & Roles" },
+];
 
 export default function AdminShell({ children }: { children: React.ReactNode }) {
-  const { user, loading, signOut } = useAuth();
+  const { user, role, loading, signOut } = useAuth();
   const pathname = usePathname();
 
   if (pathname === "/admin/login") {
     return <>{children}</>;
   }
 
-  if (loading || !user) {
+  // Also wait while the route guard redirects away from a page this role
+  // can't see, so its content never flashes.
+  if (loading || !user || !role || !canAccessPath(role, pathname)) {
     return (
       <div className="flex h-screen items-center justify-center text-neutral-500">
         Loading…
@@ -36,16 +45,15 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
           Plus Advisor
         </div>
         <nav className="flex flex-col gap-1 p-3">
-          {NAV_ITEMS.map((item) => {
-            const active =
-              "exact" in item && item.exact
-                ? pathname === item.href
-                : pathname === item.href ||
-                  pathname.startsWith(`${item.href}/`);
+          {NAV_ITEMS.filter((item) => canAccessSection(role, item.section)).map((item) => {
+            const href = SECTION_PATHS[item.section];
+            const active = item.exact
+              ? pathname === href
+              : pathname === href || pathname.startsWith(`${href}/`);
             return (
               <Link
-                key={item.href}
-                href={item.href}
+                key={item.section}
+                href={href}
                 className={`rounded-md px-3 py-2 text-sm transition-colors ${
                   active
                     ? "bg-navy text-white"
@@ -64,6 +72,9 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
           <div className="flex items-center gap-3 text-sm">
             <span className="text-navy">
               {user.displayName ?? user.email}
+            </span>
+            <span className="rounded-full bg-gold/10 px-2 py-0.5 text-xs font-medium text-gold">
+              {ROLE_LABELS[role]}
             </span>
             <button
               type="button"

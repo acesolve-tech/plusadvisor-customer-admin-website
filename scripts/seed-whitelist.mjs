@@ -1,6 +1,8 @@
 // Seed a single email into the Firestore `whitelist` collection.
 // Run with: node --env-file=.env.local scripts/seed-whitelist.mjs <email>
 // If no email argument is passed, defaults to kelsonsusilo@gmail.com.
+// The entry is created as Super Admin. The person signs in with email/password:
+// use "Forgot password?" on the login page to set one.
 
 import { initializeApp } from "firebase/app";
 import { doc, getFirestore, serverTimestamp, setDoc } from "firebase/firestore";
@@ -36,9 +38,10 @@ const db = getFirestore(app);
 try {
   await setDoc(doc(db, "whitelist", email), {
     email,
+    role: "super_admin",
     addedAt: serverTimestamp(),
   });
-  console.log(`Whitelisted: ${email}`);
+  console.log(`Whitelisted as Super Admin: ${email}`);
   process.exit(0);
 } catch (err) {
   console.error("Failed to write whitelist entry:");

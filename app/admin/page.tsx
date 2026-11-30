@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { useAuth } from "./components/AuthProvider";
+import { canAccessPath } from "./lib/roles";
 import {
   subscribeToJournals,
   type JournalPost,
@@ -16,7 +18,7 @@ import {
 const QUICK_LINKS = [
   { href: "/admin/journal/new", label: "New Journal Entry" },
   { href: "/admin/market-update", label: "Add Market Update" },
-  { href: "/admin/whitelist", label: "Manage Whitelist" },
+  { href: "/admin/users", label: "Manage Users & Roles" },
 ] as const;
 
 function formatDate(ts: JournalPost["publishedAt"]): string {
@@ -44,6 +46,8 @@ function timeAgo(ts: JournalPost["updatedAt"]): string {
 }
 
 export default function AdminHome() {
+  const { role } = useAuth();
+  const quickLinks = QUICK_LINKS.filter((c) => role && canAccessPath(role, c.href));
   const [journals, setJournals] = useState<JournalPost[] | null>(null);
   const [marketEntries, setMarketEntries] = useState<MarketUpdateEntry[] | null>(
     null,
@@ -243,7 +247,7 @@ export default function AdminHome() {
           Quick Actions
         </h2>
         <div className="grid gap-3 sm:grid-cols-3">
-          {QUICK_LINKS.map((c) => (
+          {quickLinks.map((c) => (
             <Link
               key={c.href}
               href={c.href}
