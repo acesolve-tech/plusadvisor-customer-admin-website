@@ -19,9 +19,10 @@ export default function Leadership({ dict }: Props) {
       >
         <Parallax speed={0.08} data-scroll className="relative w-full h-full">
           <Image
-            src="/about/marble-ellipse.svg"
+            src="/about/marble-ellipse.webp"
             alt=""
             fill
+            sizes="(min-width: 1280px) 480px, (min-width: 1024px) 384px, (min-width: 768px) 320px, (min-width: 640px) 256px, 192px"
             className="object-contain"
           />
         </Parallax>
@@ -68,7 +69,7 @@ export default function Leadership({ dict }: Props) {
             >
               <Parallax speed={-0.06} data-scroll className="relative w-full">
                 <Image
-                  src="/about/koi.svg"
+                  src="/about/koi.webp"
                   alt=""
                   width={154}
                   height={308}
@@ -135,7 +136,6 @@ export default function Leadership({ dict }: Props) {
                 alt={dict.portraitAlt}
                 fill
                 sizes="(min-width: 1024px) 420px, (min-width: 640px) 90vw, 100vw"
-                priority
                 className="object-cover"
               />
             </div>
@@ -153,9 +153,10 @@ export default function Leadership({ dict }: Props) {
               <div className="flex flex-col items-center justify-start gap-1 h-14 sm:h-12 md:h-14 lg:h-16 xl:h-18">
                 <div className="relative flex-1 aspect-4/2 overflow-hidden">
                   <Image
-                    src="/about/ojk.svg"
+                    src="/about/ojk.webp"
                     alt="OJK — Otoritas Jasa Keuangan"
                     fill
+                    sizes="144px"
                     className="object-cover object-center"
                   />
                 </div>
@@ -197,9 +198,10 @@ export default function Leadership({ dict }: Props) {
               className="relative w-full h-full"
             >
               <Image
-                src="/about/mountain.svg"
+                src="/about/mountain.webp"
                 alt=""
                 fill
+                sizes="(min-width: 1280px) 540px, 400px"
                 className="object-contain"
               />
             </Parallax>

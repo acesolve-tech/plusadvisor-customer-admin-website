@@ -28,6 +28,7 @@ export default function QuietMind({ dict }: Props) {
                 src="/office/mountains.webp"
                 alt=""
                 fill
+                sizes="(min-width: 1280px) 1725px, (min-width: 1024px) 1373px, (min-width: 768px) 1210px, (min-width: 640px) 990px, 770px"
                 className="object-contain object-left opacity-70 -scale-x-110 scale-110"
               />
             </Parallax>
@@ -44,6 +45,7 @@ export default function QuietMind({ dict }: Props) {
                 src="/shared/family-legacy-ellipse.webp"
                 alt=""
                 fill
+                sizes="(min-width: 1280px) 152px, (min-width: 1024px) 130px, (min-width: 768px) 119px, (min-width: 640px) 98px, 76px"
                 className="object-contain opacity-70"
               />
             </Parallax>
@@ -61,6 +63,7 @@ export default function QuietMind({ dict }: Props) {
                 src="/office/birds.webp"
                 alt=""
                 fill
+                sizes="(min-width: 1280px) 420px, (min-width: 1024px) 360px, (min-width: 768px) 330px, (min-width: 640px) 270px, 210px"
                 className="object-contain opacity-50 lg:opacity-80 scale-90"
               />
             </Parallax>
@@ -81,6 +84,7 @@ export default function QuietMind({ dict }: Props) {
                 src="/home/circle-decoration.webp"
                 alt=""
                 fill
+                sizes="(min-width: 1280px) 90px, (min-width: 1024px) 77px, (min-width: 768px) 70px, (min-width: 640px) 58px, 45px"
                 className="object-contain opacity-60"
               />
             </Parallax>

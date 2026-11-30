@@ -51,7 +51,7 @@ export default function AboutHer({ dict }: Props) {
       >
         <Parallax speed={-0.05} data-scroll className="relative w-full">
           <Image
-            src="/about/bamboo.svg"
+            src="/about/bamboo.webp"
             alt=""
             width={360}
             height={720}
@@ -132,10 +132,10 @@ export default function AboutHer({ dict }: Props) {
                 className="relative w-full h-full"
               >
                 <Image
-                  src="/about/flower.svg"
+                  src="/about/flower.webp"
                   alt=""
                   fill
-                  sizes="(min-width: 1024px) 500px, 90vw"
+                  sizes="(min-width: 1024px) 650px, 117vw"
                   className="object-contain scale-130"
                 />
               </Parallax>
@@ -174,7 +174,7 @@ export default function AboutHer({ dict }: Props) {
                 className="relative w-full h-full bg-white rounded-full overflow-hidden"
               >
                 <Image
-                  src="/shared/quote-ellipse-small.svg"
+                  src="/shared/quote-ellipse-small.webp"
                   alt=""
                   fill
                   sizes="(min-width: 1280px) 100px, 80px"

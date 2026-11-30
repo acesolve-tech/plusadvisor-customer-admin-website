@@ -19,11 +19,10 @@ export default function AboutPlusAdvisor({ dict }: Props) {
       >
         <Parallax speed={0.08} data-scroll className="w-full">
           <Image
-            src="/home/family-legacy-mountain-sand.svg"
+            src="/home/family-legacy-mountain-sand.webp"
             alt=""
             width={2880}
             height={1534}
-            priority
             sizes="100vw"
             className="w-full object-cover"
           />
@@ -95,10 +94,10 @@ export default function AboutPlusAdvisor({ dict }: Props) {
                 className="relative w-full h-full"
               >
                 <Image
-                  src="/about/illustration.svg"
+                  src="/about/illustration.webp"
                   alt=""
                   fill
-                  sizes="(min-width: 1024px) 486px, 90vw"
+                  sizes="(min-width: 1024px) 584px, 108vw"
                   className="object-contain scale-120"
                 />
               </Parallax>

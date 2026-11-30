@@ -43,7 +43,7 @@ export default function VisionMission({ dict }: Props) {
             className="relative w-full h-full"
           >
             <Image
-              src="/shared/quote-ellipse-small.svg"
+              src="/shared/quote-ellipse-small.webp"
               alt=""
               fill
               sizes="(min-width: 1280px) 256px, (min-width: 1024px) 208px, (min-width: 768px) 160px, (min-width: 640px) 128px, 96px"

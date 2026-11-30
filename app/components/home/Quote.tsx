@@ -23,6 +23,7 @@ export default function Quote({ dict }: Props) {
               src="/shared/quote-ellipse-large.webp"
               alt=""
               fill
+              sizes="(min-width: 1280px) 204px, (min-width: 1024px) 180px, (min-width: 768px) 160px, (min-width: 640px) 128px, 80px"
               className="object-contain"
             />
           </Parallax>
@@ -67,6 +68,7 @@ export default function Quote({ dict }: Props) {
               src="/home/quote-mountains.webp"
               alt=""
               fill
+              sizes="(min-width: 1280px) 1028px, 100vw"
               className="object-contain object-left"
             />
           </Parallax>
@@ -84,9 +86,10 @@ export default function Quote({ dict }: Props) {
             className="relative w-full h-full"
           >
             <Image
-              src="/shared/quote-ellipse-small.svg"
+              src="/shared/quote-ellipse-small.webp"
               alt=""
               fill
+              sizes="(min-width: 1280px) 108px, (min-width: 1024px) 80px, 64px"
               className="object-contain"
             />
           </Parallax>

@@ -158,7 +158,7 @@ export default function Header({
             alt=""
             width={140}
             height={120}
-            priority
+            preload
             className="h-6.5 sm:h-8 xl:h-11 w-auto"
           />
           <Image
@@ -166,7 +166,7 @@ export default function Header({
             alt="PLUS Advisor"
             width={126}
             height={14}
-            priority
+            preload
             className="h-2.5 xl:h-3 w-auto"
           />
         </Link>

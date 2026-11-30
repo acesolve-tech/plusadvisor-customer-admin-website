@@ -6,12 +6,12 @@ import Parallax from "../Parallax";
 type Props = { dict: OurValuesDict };
 
 const VALUE_VISUALS = [
-  { icon: "/stories/integrity.svg", scale: "scale-140" },
-  { icon: "/stories/legacy.svg", scale: "scale-210 translate-x-1/3 pb-5" },
-  { icon: "/stories/personalization.svg", scale: "scale-170" },
-  { icon: "/stories/expertise.svg", scale: "scale-180 translate-x-1/5" },
-  { icon: "/stories/holistic-care.svg", scale: "scale-105" },
-  { icon: "/stories/innovation.svg", scale: "scale-180" },
+  { icon: "/stories/integrity.webp", scale: "scale-140" },
+  { icon: "/stories/legacy.webp", scale: "scale-210 translate-x-1/3 pb-5" },
+  { icon: "/stories/personalization.webp", scale: "scale-170" },
+  { icon: "/stories/expertise.webp", scale: "scale-180 translate-x-1/5" },
+  { icon: "/stories/holistic-care.webp", scale: "scale-105" },
+  { icon: "/stories/innovation.webp", scale: "scale-180" },
 ];
 
 export default function OurValues({ dict }: Props) {
@@ -62,7 +62,7 @@ export default function OurValues({ dict }: Props) {
                     src={visual.icon}
                     alt=""
                     fill
-                    sizes="(min-width: 1280px) 176px, (min-width: 1024px) 160px, (min-width: 768px) 144px, (min-width: 640px) 128px, 112px"
+                    sizes="(min-width: 1280px) 370px, (min-width: 1024px) 336px, (min-width: 768px) 302px, (min-width: 640px) 269px, 235px"
                     className={`object-contain ${visual.scale}`}
                   />
                 </div>

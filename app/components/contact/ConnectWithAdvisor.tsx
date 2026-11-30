@@ -219,7 +219,7 @@ export default function ConnectWithAdvisor({ dict }: Props) {
                 className="relative w-full h-full"
               >
                 <Image
-                  src="/contact/butterfly.svg"
+                  src="/contact/butterfly.webp"
                   alt=""
                   fill
                   sizes="(min-width: 1024px) 600px, 90vw"

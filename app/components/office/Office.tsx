@@ -19,11 +19,10 @@ export default function FamilyOffice({ dict }: Props) {
       >
         <Parallax speed={0.08} data-scroll className="w-full">
           <Image
-            src="/home/family-legacy-mountain-sand.svg"
+            src="/home/family-legacy-mountain-sand.webp"
             alt=""
             width={2880}
             height={1534}
-            priority
             sizes="100vw"
             className="w-full object-cover"
           />

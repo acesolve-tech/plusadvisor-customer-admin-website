@@ -43,7 +43,6 @@ export default function HolisticApproach({ dict }: Props) {
               alt=""
               fill
               sizes="100vw"
-              priority
               className="object-cover"
             />
           </Parallax>

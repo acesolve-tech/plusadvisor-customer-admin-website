@@ -32,6 +32,7 @@ export default async function FeaturedJournals({ dict, lang }: Props) {
             src="/home/journals-mountains.webp"
             alt=""
             fill
+            sizes="(min-width: 1280px) 668px, (min-width: 1024px) 576px, (min-width: 768px) 448px, 320px"
             className="object-contain"
           />
         </Parallax>
@@ -91,6 +92,7 @@ export default async function FeaturedJournals({ dict, lang }: Props) {
                   src="/home/journals-ellipse.webp"
                   alt=""
                   fill
+                  sizes="(min-width: 1024px) 1020px, (min-width: 768px) 576px, (min-width: 640px) 384px, 256px"
                   className="rounded-full object-cover opacity-60"
                 />
               </Parallax>

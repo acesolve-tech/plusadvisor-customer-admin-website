@@ -66,11 +66,11 @@ export default function MarketUpdate({ dict, entries, reportYear }: Props) {
       >
         <Parallax speed={0.08} data-scroll className="w-full">
           <Image
-            src="/home/family-legacy-mountain-sand.svg"
+            src="/home/family-legacy-mountain-sand.webp"
             alt=""
             width={2880}
             height={1534}
-            priority
+            preload
             sizes="100vw"
             className="w-full object-cover"
           />
@@ -144,7 +144,6 @@ export default function MarketUpdate({ dict, entries, reportYear }: Props) {
                       src="/logo.svg"
                       alt=""
                       fill
-                      priority
                       sizes="70px"
                       className="object-contain"
                     />
@@ -160,7 +159,6 @@ export default function MarketUpdate({ dict, entries, reportYear }: Props) {
                       src="/logo_name.svg"
                       alt="PLUS ADVISOR"
                       fill
-                      priority
                       sizes="110px"
                       className="object-contain"
                     />
@@ -175,7 +173,6 @@ export default function MarketUpdate({ dict, entries, reportYear }: Props) {
                       src="/market/monthly-market.svg"
                       alt={dict.reportSubtitle}
                       fill
-                      priority
                       sizes="220px"
                       className="object-contain object-left"
                     />

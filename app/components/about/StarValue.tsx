@@ -67,9 +67,10 @@ export default function StarValue({ dict }: Props) {
           >
             <div className="relative w-24 md:w-28 lg:w-32 xl:w-36 aspect-square">
               <Image
-                src={`/about/${ICONS[index].name}.svg`}
+                src={`/about/${ICONS[index].name}.webp`}
                 alt=""
                 fill
+                sizes="(min-width: 1280px) 303px, (min-width: 1024px) 269px, (min-width: 768px) 236px, 202px"
                 className={`object-contain ${ICONS[index].scale}`}
               />
             </div>

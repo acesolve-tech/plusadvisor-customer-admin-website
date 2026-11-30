@@ -22,6 +22,15 @@ export default function WealthPlanning({ dict, lang }: Props) {
   const goPrev = () => setIndex((i) => (i - 1 + total) % total);
   const goNext = () => setIndex((i) => (i + 1) % total);
 
+  // Only mount images for the slide on screen (outgoing + incoming) and its
+  // neighbours, so the next/prev click is instant but the other slides don't
+  // download until they're about to be shown.
+  const shouldLoad = (i: number) =>
+    i === index ||
+    i === displayIndex ||
+    i === (index + 1) % total ||
+    i === (index - 1 + total) % total;
+
   useEffect(() => {
     if (index === displayIndex) return;
     const t = setTimeout(() => {
@@ -209,14 +218,15 @@ export default function WealthPlanning({ dict, lang }: Props) {
                         willChange: "opacity, transform",
                       }}
                     >
-                      <Image
-                        src={s.image}
-                        alt={s.imageAlt}
-                        fill
-                        sizes="(min-width: 1024px) 50vw, 100vw"
-                        priority={i === 0}
-                        className="object-cover rounded-xl md:rounded-2xl overflow-hidden"
-                      />
+                      {shouldLoad(i) && (
+                        <Image
+                          src={s.image}
+                          alt={s.imageAlt}
+                          fill
+                          sizes="(min-width: 1024px) 50vw, 100vw"
+                          className="object-cover rounded-xl md:rounded-2xl overflow-hidden"
+                        />
+                      )}
                     </div>
                   );
                 })}

@@ -12,7 +12,7 @@ export default function Hero({ eyebrow, title, image }: Props) {
           alt=""
           width={1920}
           height={1080}
-          priority
+          preload
           sizes="100vw"
           className="block w-full h-auto md:absolute md:inset-0 md:h-full md:object-cover"
         />

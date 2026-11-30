@@ -7,9 +7,9 @@ import Parallax from "../Parallax";
 type Props = { dict: OurStoryDict };
 
 const CARD_VISUALS = [
-  { icon: "/stories/tones.svg", scale: "scale-130 md:scale-100 lg:scale-130" },
-  { icon: "/stories/gold.svg", scale: "scale-130 md:scale-100 lg:scale-130" },
-  { icon: "/stories/mountain.svg", scale: "scale-130 md:scale-120 lg:scale-160" },
+  { icon: "/stories/tones.webp", scale: "scale-130 md:scale-100 lg:scale-130" },
+  { icon: "/stories/gold.webp", scale: "scale-130 md:scale-100 lg:scale-130" },
+  { icon: "/stories/mountain.webp", scale: "scale-130 md:scale-120 lg:scale-160" },
 ];
 
 export default function OurStory({ dict }: Props) {
@@ -52,7 +52,6 @@ export default function OurStory({ dict }: Props) {
                 src="/logo.svg"
                 alt=""
                 fill
-                priority
                 sizes="(min-width: 1280px) 192px, (min-width: 768px) 160px, 96px"
                 className="object-contain"
               />
@@ -68,7 +67,6 @@ export default function OurStory({ dict }: Props) {
                 src="/logo_name.svg"
                 alt="PLUS ADVISOR"
                 fill
-                priority
                 sizes="(min-width: 1280px) 240px, (min-width: 768px) 192px, 128px"
                 className="object-contain"
               />
@@ -137,7 +135,7 @@ export default function OurStory({ dict }: Props) {
                     src={visual.icon}
                     alt=""
                     fill
-                    sizes="(min-width: 1280px) 240px, (min-width: 1024px) 208px, (min-width: 768px) 192px, (min-width: 640px) 160px, 144px"
+                    sizes="(min-width: 1280px) 384px, (min-width: 1024px) 333px, (min-width: 768px) 307px, (min-width: 640px) 256px, 230px"
                     className={`pointer-events-none object-contain ${visual.scale}`}
                   />
                 </div>

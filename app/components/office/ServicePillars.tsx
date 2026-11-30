@@ -163,7 +163,6 @@ export default function ServicePillars({ dict }: Props) {
                     alt={s.imageAlt}
                     fill
                     sizes="(min-width: 1280px) 900px, (min-width: 640px) 60vw, 60vw"
-                    priority={isActive}
                     className="object-cover"
                   />
                 </div>
@@ -322,10 +321,10 @@ export default function ServicePillars({ dict }: Props) {
                   className="relative w-full h-full"
                 >
                   <Image
-                    src="/office/cloud.svg"
+                    src="/office/cloud.webp"
                     alt=""
                     fill
-                    sizes="(min-width: 1280px) 210px, 160px"
+                    sizes="(min-width: 1280px) 336px, 256px"
                     className="object-contain scale-160"
                   />
                 </Parallax>
@@ -343,10 +342,10 @@ export default function ServicePillars({ dict }: Props) {
                   className="relative w-full h-full"
                 >
                   <Image
-                    src="/office/leaf.svg"
+                    src="/office/leaf-pillar.webp"
                     alt=""
                     fill
-                    sizes="(min-width: 1280px) 125px, 90px"
+                    sizes="(min-width: 1280px) 250px, 180px"
                     className="object-contain scale-200"
                   />
                 </Parallax>
