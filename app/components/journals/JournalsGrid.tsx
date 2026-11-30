@@ -16,6 +16,8 @@ import {
 import ScrollReveal from "../ScrollReveal";
 import Parallax from "../Parallax";
 import JournalsFilter from "./JournalsFilter";
+import ScrollTopOnPageChange from "./ScrollTopOnPageChange";
+import PagerLink from "./PagerLink";
 import { DEFAULT_SORT, type SortKey } from "./journalSort";
 
 const POSTS_PER_PAGE = 9;
@@ -77,6 +79,7 @@ export default async function JournalsGrid({
       data-scroll-section
       className="relative bg-white pt-16 md:pt-20 lg:pt-24 xl:pt-28"
     >
+      <ScrollTopOnPageChange page={currentPage} />
       <div className="px-5 sm:px-10 xl:px-20">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 md:gap-x-6 lg:gap-x-8 gap-y-10 md:gap-y-14 lg:gap-y-16">
           <ScrollReveal
@@ -162,12 +165,11 @@ export default async function JournalsGrid({
           {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => {
             const isActive = n === currentPage;
             return (
-              <Link
+              <PagerLink
                 key={n}
                 href={pageHref(n)}
                 aria-label={`Page ${n}`}
                 aria-current={isActive ? "page" : undefined}
-                scroll={false}
                 className={`cursor-pointer font-catalog text-[17px] sm:text-[17px] md:text-[18px] lg:text-[18px] xl:text-[19px] leading-none transition-opacity duration-300 hover:opacity-70 ${
                   isActive
                     ? "size-10 sm:size-10 md:size-11 lg:size-11 xl:size-12 rounded-full bg-gold text-white flex items-center justify-center"
@@ -175,7 +177,7 @@ export default async function JournalsGrid({
                 }`}
               >
                 {n}
-              </Link>
+              </PagerLink>
             );
           })}
 
@@ -244,14 +246,13 @@ function PagerArrow({
     );
   }
   return (
-    <Link
+    <PagerLink
       aria-label={label}
       href={href}
-      scroll={false}
       className={`${className} cursor-pointer hover:opacity-70`}
     >
       {children}
-    </Link>
+    </PagerLink>
   );
 }
 
