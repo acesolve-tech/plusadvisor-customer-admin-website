@@ -136,16 +136,18 @@ export default function Footer({ dict, lang }: Props) {
           </div>
 
           <div className="flex flex-col w-full lg:w-auto lg:max-w-56.25">
+            {/* Contact Hide Temporary */}
             <ScrollReveal
               as="h4"
               variant="fade-up"
               delay={150}
               duration={1400}
-              className="font-catalog font-bold text-[12px] md:text-[14px] leading-normal tracking-widest text-white"
+              className="hidden font-catalog font-bold text-[12px] md:text-[14px] leading-normal tracking-widest text-white"
             >
               {dict.contactHeading}
             </ScrollReveal>
-            <div className="mt-4 md:mt-7 flex flex-col gap-3 md:gap-4">
+            {/* Flex -> Hidden */}
+            <div className="hidden mt-4 md:mt-7 flex-col gap-3 md:gap-4">
               <ScrollReveal
                 as="p"
                 variant="fade-up"
@@ -169,12 +171,13 @@ export default function Footer({ dict, lang }: Props) {
               </ScrollReveal>
             </div>
 
+              {/* mt-8 md:mt-11.5  */}
             <ScrollReveal
               as="h4"
               variant="fade-up"
               delay={450}
               duration={1400}
-              className="mt-8 md:mt-11.5 font-catalog font-bold text-[12px] md:text-[14px] leading-normal tracking-widest text-white"
+              className="font-catalog font-bold text-[12px] md:text-[14px] leading-normal tracking-widest text-white"
             >
               {dict.socialHeading}
             </ScrollReveal>
@@ -188,6 +191,8 @@ export default function Footer({ dict, lang }: Props) {
                 >
                   <a
                     href={link}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     aria-label={label}
                     className="flex size-7.5 items-center justify-center transition-opacity duration-300 ease-in-out hover:opacity-80"
                   >

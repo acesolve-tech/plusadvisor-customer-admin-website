@@ -159,7 +159,7 @@ export default function Header({
             width={140}
             height={120}
             priority
-            className="h-6 sm:h-8 xl:h-11 w-auto"
+            className="h-6.5 sm:h-8 xl:h-11 w-auto"
           />
           <Image
             src="/logo_name.svg"
@@ -167,7 +167,7 @@ export default function Header({
             width={126}
             height={14}
             priority
-            className="h-2 sm:h-2.5 xl:h-3 w-auto"
+            className="h-2.5 xl:h-3 w-auto"
           />
         </Link>
 
