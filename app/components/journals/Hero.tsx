@@ -116,12 +116,14 @@ export default function Hero({ dict }: Props) {
         variant="fade-up"
         delay={200}
         duration={1800}
-        className="absolute bottom-0 overflow-hidden w-full h-40 md:h-60 lg:h-70 xl:h-80 -mt-20 md:-mt-28 lg:-mt-30 pointer-events-none"
+        className="absolute bottom-0 w-full aspect-9/2 max-h-80 pointer-events-none"
       >
+        {/* No overflow-hidden here: the parallax lift must never clip the top of
+            the wave. The section's own overflow-hidden clips the bottom. */}
         <Parallax
           speed={0.05}
           data-scroll
-          className="relative w-full h-full -bottom-8"
+          className="relative w-full h-full bottom-[-10%]"
         >
           <Image
             src="/journals/blue-wave-sand.png"
@@ -130,8 +132,9 @@ export default function Hero({ dict }: Props) {
             sizes="100vw"
             className="pointer-events-none object-cover object-top"
           />
+          {/* Moves with the image so its top edge always stays faded to white */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 top-[-10%] bg-linear-to-b from-white to-transparent" />
         </Parallax>
-        <div className="pointer-events-none absolute inset-0 bg-linear-to-b from-white to-transparent" />
       </ScrollReveal>
     </section>
   );
