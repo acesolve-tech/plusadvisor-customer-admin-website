@@ -116,8 +116,11 @@ export default function Hero({ dict }: Props) {
         variant="fade-up"
         delay={200}
         duration={1800}
-        className="absolute bottom-0 w-full aspect-9/2 max-h-80 pointer-events-none"
+        className="absolute inset-x-0 bottom-0 h-[min(22.22vw,20rem)] pointer-events-none"
       >
+        {/* Height is set explicitly (9:2 of the viewport, capped at 20rem) rather
+            than via aspect-ratio + max-height: some browsers (notably Safari)
+            shrink the width to honour that combo, leaving the wave boxed in. */}
         {/* No overflow-hidden here: the parallax lift must never clip the top of
             the wave. The section's own overflow-hidden clips the bottom. */}
         <Parallax
