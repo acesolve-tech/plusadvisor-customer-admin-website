@@ -9,6 +9,7 @@ import Image from "@tiptap/extension-image";
 import TextAlign from "@tiptap/extension-text-align";
 import { TextStyle } from "@tiptap/extension-text-style";
 import { Color } from "@tiptap/extension-color";
+import { TableKit } from "@tiptap/extension-table";
 import { uploadImage } from "../lib/storage";
 
 type Props = {
@@ -33,13 +34,25 @@ export default function RichTextEditor({ value, onChange }: Props) {
       StarterKit.configure({ heading: { levels: [1, 2, 3] } }),
       Underline,
       Link.configure({ openOnClick: false, autolink: true }),
-      Image,
+      Image.configure({
+        resize: {
+          enabled: true,
+          directions: ["top-left", "top-right", "bottom-left", "bottom-right"],
+          minWidth: 80,
+          minHeight: 40,
+          alwaysPreserveAspectRatio: true,
+        },
+      }),
       TextAlign.configure({ types: ["heading", "paragraph"] }),
       TextStyle,
       Color,
+      TableKit.configure({ table: { resizable: false } }),
     ],
     content: value,
     immediatelyRender: false,
+    // Re-render on cursor moves so toolbar state (active buttons, table
+    // controls) follows the selection.
+    shouldRerenderOnTransaction: true,
     editorProps: {
       attributes: {
         class: "tiptap min-h-[320px] px-4 py-3 focus:outline-none text-sm",
@@ -113,10 +126,10 @@ function ImageUploadButton({ editor }: { editor: Editor }) {
         type="button"
         onClick={() => inputRef.current?.click()}
         disabled={uploading}
-        title="Upload image"
-        className="rounded px-2 py-1 text-sm text-neutral-700 hover:bg-neutral-100 disabled:opacity-50"
+        title="Upload an image from your computer"
+        className="rounded-md border border-neutral-200 px-2.5 py-1 text-xs text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
       >
-        {uploading ? "⏳" : "⬆"}
+        {uploading ? "Uploading…" : "Upload image"}
       </button>
       <input
         ref={inputRef}
@@ -260,20 +273,38 @@ function Toolbar({
         title="Insert link"
       />
       <TBtn
-        onClick={() => {
-          const src = window.prompt("Image URL:", "https://");
-          if (!src) return;
-          editor.chain().focus().setImage({ src }).run();
-        }}
-        label="🖼"
-        title="Insert image by URL"
-      />
-      <ImageUploadButton editor={editor} />
-      <TBtn
         onClick={() => editor.chain().focus().setHorizontalRule().run()}
         label="―"
         title="Horizontal rule"
       />
+      <Divider />
+      <ImageUploadButton editor={editor} />
+      <button
+        type="button"
+        onClick={() => {
+          const src = window.prompt("Image URL:", "https://");
+          if (!src || src === "https://") return;
+          editor.chain().focus().setImage({ src }).run();
+        }}
+        title="Insert an image from a web address"
+        className="rounded-md border border-neutral-200 px-2.5 py-1 text-xs text-neutral-700 hover:bg-neutral-50"
+      >
+        Image URL
+      </button>
+      <button
+        type="button"
+        onClick={() =>
+          editor
+            .chain()
+            .focus()
+            .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+            .run()
+        }
+        title="Insert a 3×3 table with a header row"
+        className="rounded-md border border-neutral-200 px-2.5 py-1 text-xs text-neutral-700 hover:bg-neutral-50"
+      >
+        Insert table
+      </button>
       <div className="ml-auto">
         <button
           type="button"
@@ -283,6 +314,81 @@ function Toolbar({
           Import from Raw HTML
         </button>
       </div>
+      {editor.isActive("image") && <ImageControls editor={editor} />}
+      {editor.isActive("table") && <TableControls editor={editor} />}
+    </div>
+  );
+}
+
+const IMAGE_SIZES: { label: string; width: number | null }[] = [
+  { label: "Small", width: 240 },
+  { label: "Medium", width: 420 },
+  { label: "Large", width: 640 },
+  { label: "Full width", width: null },
+];
+
+function ImageControls({ editor }: { editor: Editor }) {
+  // The resizable node view only reads width/height when it's created, so a
+  // preset re-inserts the image (same src/alt/title) instead of just updating
+  // attributes. Height is cleared so the browser keeps the aspect ratio.
+  const setWidth = (width: number | null) => {
+    const attrs = editor.getAttributes("image");
+    editor
+      .chain()
+      .focus()
+      .deleteSelection()
+      .insertContent({ type: "image", attrs: { ...attrs, width, height: null } })
+      .run();
+  };
+  return (
+    <div className="flex w-full flex-wrap items-center gap-1 border-t border-neutral-100 pt-2">
+      <span className="mr-1 text-xs font-medium text-neutral-500">
+        Image size:
+      </span>
+      {IMAGE_SIZES.map((s) => (
+        <button
+          key={s.label}
+          type="button"
+          onClick={() => setWidth(s.width)}
+          className="rounded-md border border-neutral-200 px-2 py-0.5 text-xs text-neutral-700 hover:bg-neutral-50"
+        >
+          {s.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function TableControls({ editor }: { editor: Editor }) {
+  const actions: { label: string; title: string; run: () => boolean; danger?: boolean }[] = [
+    { label: "+ Row above", title: "Add row above", run: () => editor.chain().focus().addRowBefore().run() },
+    { label: "+ Row below", title: "Add row below", run: () => editor.chain().focus().addRowAfter().run() },
+    { label: "− Row", title: "Delete this row", run: () => editor.chain().focus().deleteRow().run() },
+    { label: "+ Column left", title: "Add column left", run: () => editor.chain().focus().addColumnBefore().run() },
+    { label: "+ Column right", title: "Add column right", run: () => editor.chain().focus().addColumnAfter().run() },
+    { label: "− Column", title: "Delete this column", run: () => editor.chain().focus().deleteColumn().run() },
+    { label: "Header row", title: "Toggle header row", run: () => editor.chain().focus().toggleHeaderRow().run() },
+    { label: "Merge / split", title: "Merge selected cells, or split a merged cell", run: () => editor.chain().focus().mergeOrSplit().run() },
+    { label: "Delete table", title: "Delete the whole table", run: () => editor.chain().focus().deleteTable().run(), danger: true },
+  ];
+  return (
+    <div className="flex w-full flex-wrap items-center gap-1 border-t border-neutral-100 pt-2">
+      <span className="mr-1 text-xs font-medium text-neutral-500">Table:</span>
+      {actions.map((a) => (
+        <button
+          key={a.label}
+          type="button"
+          title={a.title}
+          onClick={a.run}
+          className={`rounded-md border px-2 py-0.5 text-xs ${
+            a.danger
+              ? "border-red-200 text-red-600 hover:bg-red-50"
+              : "border-neutral-200 text-neutral-700 hover:bg-neutral-50"
+          }`}
+        >
+          {a.label}
+        </button>
+      ))}
     </div>
   );
 }

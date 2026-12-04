@@ -257,6 +257,59 @@ body {
   margin: 1em 0;
 }
 .tiptap:focus-visible { outline: none; }
+.tiptap table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  margin: 0.8em 0;
+}
+.tiptap th,
+.tiptap td {
+  border: 1px solid #d4d4d4;
+  padding: 0.4em 0.6em;
+  vertical-align: top;
+  min-width: 3em;
+  position: relative;
+}
+.tiptap th {
+  background: #f4f4f5;
+  font-weight: 600;
+  text-align: left;
+}
+.tiptap td p,
+.tiptap th p { margin: 0; }
+.tiptap .selectedCell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(37, 99, 235, 0.12);
+  pointer-events: none;
+}
+.tiptap .tableWrapper { overflow-x: auto; }
+/* Resizable images in the editor: corner handles appear on hover/selection. */
+.tiptap [data-resize-container][data-node="image"] { margin: 0.5em 0; }
+.tiptap [data-resize-wrapper] { max-width: 100%; }
+/* height:auto keeps the aspect ratio when max-width shrinks an image that
+   has a saved pixel height (e.g. imported WordPress images). */
+.tiptap [data-resize-wrapper] img { max-width: 100%; height: auto !important; margin: 0; }
+.tiptap [data-resize-handle] {
+  width: 12px;
+  height: 12px;
+  background: #fff;
+  border: 2px solid #2563eb;
+  border-radius: 2px;
+  opacity: 0;
+  z-index: 1;
+  transition: opacity 0.15s;
+}
+.tiptap [data-resize-handle="top-left"] { cursor: nwse-resize; transform: translate(-50%, -50%); }
+.tiptap [data-resize-handle="bottom-right"] { cursor: nwse-resize; transform: translate(50%, 50%); }
+.tiptap [data-resize-handle="top-right"] { cursor: nesw-resize; transform: translate(50%, -50%); }
+.tiptap [data-resize-handle="bottom-left"] { cursor: nesw-resize; transform: translate(-50%, 50%); }
+.tiptap [data-resize-container]:hover [data-resize-handle],
+.tiptap .ProseMirror-selectednode [data-resize-handle],
+.tiptap [data-resize-state="true"] [data-resize-handle] { opacity: 1; }
+.tiptap .ProseMirror-selectednode [data-resize-wrapper] { outline: 2px solid #2563eb; outline-offset: 2px; }
 
 @keyframes toast-in {
   from {
