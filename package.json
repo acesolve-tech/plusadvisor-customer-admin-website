@@ -9,7 +9,8 @@
     "lint": "eslint",
     "seed:whitelist": "node --env-file=.env.local scripts/seed-whitelist.mjs",
     "seed:journals": "node --env-file=.env.local scripts/seed-journals.mjs",
-    "seed:content": "node --env-file=.env.local scripts/seed-content.mjs"
+    "seed:content": "node --env-file=.env.local scripts/seed-content.mjs",
+    "restore:journal-images": "node --env-file=.env.local scripts/restore-journal-images.mjs"
   },
   "dependencies": {
     "@tiptap/extension-color": "^3.29.2",

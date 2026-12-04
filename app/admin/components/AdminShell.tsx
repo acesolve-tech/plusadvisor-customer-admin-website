@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "./AuthProvider";
@@ -41,9 +42,25 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   return (
     <div className="flex min-h-screen bg-neutral-50">
       <aside className="w-56 shrink-0 border-r border-neutral-200 bg-white">
-        <div className="flex h-14 items-center border-b border-neutral-200 px-5 font-catalog font-semibold tracking-widest text-navy">
-          Plus Advisor
-        </div>
+        <Link
+          href="/admin"
+          className="flex h-14 items-center gap-2 border-b border-neutral-200 px-5"
+        >
+          <Image
+            src="/logo.svg"
+            alt=""
+            width={140}
+            height={120}
+            className="h-7 w-auto"
+          />
+          <Image
+            src="/logo_name.svg"
+            alt="PLUS Advisor"
+            width={126}
+            height={14}
+            className="h-2.5 w-auto"
+          />
+        </Link>
         <nav className="flex flex-col gap-1 p-3">
           {NAV_ITEMS.filter((item) => canAccessSection(role, item.section)).map((item) => {
             const href = SECTION_PATHS[item.section];

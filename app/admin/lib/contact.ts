@@ -21,7 +21,7 @@ export type ContactSettings = {
 };
 
 export const DEFAULT_CONTACT_SETTINGS: ContactSettings = {
-  notifyTo: "info@yasserrizky.com",
+  notifyTo: "info@plusadvisor.co.id",
 };
 
 const [settingsCol, settingsId] = CONTACT_SETTINGS_DOC.split("/");
