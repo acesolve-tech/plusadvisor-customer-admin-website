@@ -48,7 +48,7 @@ export const CATEGORY_LABELS: Record<CategoryKey, string> = {
   daily: "Daily",
   weekly: "Weekly",
   monthly: "Monthly",
-  semester: "Semester",
+  semester: "Quarterly",
   yearly: "Yearly",
   mutualFunds: "Mutual Funds Insight",
   fixedIncome: "Fixed Income Insight",

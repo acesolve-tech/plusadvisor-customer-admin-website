@@ -523,7 +523,7 @@
       "daily": "Daily",
       "weekly": "Weekly",
       "monthly": "Monthly",
-      "semester": "Semester",
+      "semester": "Quarterly",
       "yearly": "Yearly"
     },
     "insights": {
@@ -536,7 +536,7 @@
       "daily": "A concise daily recap of market moves, key headlines, and short-term signals to keep decision-makers oriented from open to close.",
       "weekly": "A weekly digest of shifts across asset classes and the themes shaping the days ahead — designed for a steady, disciplined view.",
       "monthly": "A deeper review of the month's economic movements: cross-asset performance, and capital market themes shaping the investment environment. This report includes commentary and reflections on shifts to help build a clearer view of market direction and the opportunities for long-term investors.",
-      "semester": "A six-month review of macro themes, portfolio positioning, and structural shifts — providing context for mid-cycle decisions.",
+      "semester": "A quarterly review of macro themes, portfolio positioning, and structural shifts — providing context for decisions through the year.",
       "yearly": "An annual outlook covering major trends, portfolio insights, and long-term reflections that shape planning for the year ahead.",
       "mutualFunds": "Commentary on mutual fund performance, positioning, and manager insights across strategies and geographies.",
       "fixedIncome": "A focused view on interest rates, credit spreads, and fixed income opportunities across duration and credit quality.",

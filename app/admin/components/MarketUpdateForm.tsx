@@ -338,7 +338,7 @@ function placeholderForCategory(key: CategoryKey): string {
     case "monthly":
       return "e.g. August 2026";
     case "semester":
-      return "e.g. Jul–Dec 2026";
+      return "e.g. Q3 2026";
     case "yearly":
       return "e.g. 2026";
     default:

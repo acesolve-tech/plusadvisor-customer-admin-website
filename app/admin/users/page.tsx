@@ -49,10 +49,10 @@ export default function UsersPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const myId = whitelistDocId(user?.email ?? "");
-  // The owner account is hidden from everyone else's list. It stays fully
-  // protected (can't be demoted or removed) by the code and Firestore rules.
+  // The owner account is hidden from every list, including its own. It stays
+  // fully protected (can't be demoted or removed) by the code and Firestore rules.
   const visibleEntries =
-    entries?.filter((e) => !isProtectedWhitelistEmail(e.email) || e.id === myId) ?? null;
+    entries?.filter((e) => !isProtectedWhitelistEmail(e.email)) ?? null;
 
   useEffect(() => {
     return subscribeToWhitelist(
