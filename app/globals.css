@@ -166,11 +166,20 @@ body {
 }
 
 .article-content .table-scroll th {
-  background: var(--color-navy);
-  color: #ffffff;
+  background: #e6d6bc; /* dark cream — a step darker than the row stripes */
+  color: var(--color-navy);
   font-family: var(--font-catalog);
   font-weight: 700;
   letter-spacing: 0.05em;
+}
+
+/* Tables made in the admin editor wrap each cell's text in a <p>. Let it
+   inherit the cell's styling, otherwise `.article-content p` turns header
+   text navy (invisible on the navy header) and adds paragraph spacing. */
+.article-content .table-scroll th > p,
+.article-content .table-scroll td > p {
+  color: inherit;
+  margin: 0;
 }
 
 .article-content .table-scroll tbody tr:nth-child(even) {
@@ -260,7 +269,8 @@ body {
 .tiptap table {
   width: 100%;
   border-collapse: collapse;
-  table-layout: fixed;
+  /* auto (not fixed) so column widths follow the content, as on the public page. */
+  table-layout: auto;
   margin: 0.8em 0;
 }
 .tiptap th,
