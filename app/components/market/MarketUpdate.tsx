@@ -52,7 +52,11 @@ export default function MarketUpdate({ dict, entries, reportYear }: Props) {
   const selectedEntry = isPeriodCategory(category)
     ? categoryEntries[periodIndex]
     : categoryEntries[0];
-  const downloadHref = selectedEntry?.pdfUrl ?? "";
+  // Routed through /api/market-pdf so the browser downloads the file instead
+  // of opening it (the PDF is on Firebase Storage, where `download` is ignored).
+  const downloadHref = selectedEntry?.pdfUrl
+    ? `/api/market-pdf?url=${encodeURIComponent(selectedEntry.pdfUrl)}`
+    : "";
 
   return (
     <section
@@ -283,8 +287,7 @@ export default function MarketUpdate({ dict, entries, reportYear }: Props) {
                 {downloadHref ? (
                   <a
                     href={downloadHref}
-                    target="_blank"
-                    rel="noreferrer"
+                    download
                     className="inline-flex justify-center items-center text-center rounded-[15px] w-[164px] h-[38px] font-saira font-normal text-[16px] md:text-[18px] leading-none tracking-normal text-navy border border-navy hover:bg-navy hover:text-white transition-colors duration-300 ease-in-out"
                   >
                     {dict.downloadPdf}
