@@ -65,7 +65,7 @@ function mergeWithSchema<T>(base: T, override: unknown): T {
   return override as T;
 }
 
-export const getContentForLocale = unstable_cache(
+const getStoredContentForLocale = unstable_cache(
   async (locale: Locale): Promise<Dictionary> => {
     console.log("[cache-miss] getContentForLocale", locale);
     const fallback = await loadFallback(locale);
@@ -85,3 +85,44 @@ export const getContentForLocale = unstable_cache(
   ["site-content-by-locale"],
   { tags: [CACHE_TAGS.siteContent], revalidate: CACHE_TTL_SECONDS },
 );
+
+/**
+ * Values that were the bundled defaults before a copy change. Site content
+ * saved in Firestore still holds them, so they're swapped for the current
+ * bundled value. Anything an admin customised is left alone.
+ */
+const LEGACY_MARKET_DEFAULTS: {
+  field: "categories" | "description";
+  key: "semester";
+  values: string[];
+}[] = [
+  // Semester → Quarterly (Dec 2026). The internal key stays "semester".
+  { field: "categories", key: "semester", values: ["Semester", "半年度"] },
+  {
+    field: "description",
+    key: "semester",
+    values: [
+      "A six-month review of macro themes, portfolio positioning, and structural shifts — providing context for mid-cycle decisions.",
+    ],
+  },
+];
+
+function upgradeLegacyDefaults(content: Dictionary, bundled: Dictionary): Dictionary {
+  let market = content.market;
+  for (const { field, key, values } of LEGACY_MARKET_DEFAULTS) {
+    const current = market[field][key];
+    const next = bundled.market[field][key];
+    if (values.includes(current.trim()) && current !== next) {
+      market = { ...market, [field]: { ...market[field], [key]: next } };
+    }
+  }
+  return market === content.market ? content : { ...content, market };
+}
+
+export async function getContentForLocale(locale: Locale): Promise<Dictionary> {
+  const [content, bundled] = await Promise.all([
+    getStoredContentForLocale(locale),
+    loadFallback(locale),
+  ]);
+  return upgradeLegacyDefaults(content, bundled);
+}
