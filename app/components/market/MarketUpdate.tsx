@@ -36,6 +36,25 @@ type Props = {
 const isPeriodCategory = (key: CategoryKey): key is PeriodCategoryKey =>
   (PERIOD_CATEGORY_KEYS as readonly string[]).includes(key);
 
+// Report-card wordmark per tab (designer SVGs). All were drawn at one font
+// size, so a single px-per-unit scale (--wm-k) keeps the text the same size on
+// every tab; w/h are each file's viewBox. Two-line marks are simply taller.
+// The stored "semester" key is shown as Quarterly; Yearly uses Market+ Outlook.
+type Wordmark = { src: string; alt: string; w: number; h: number };
+// One line incl. descender: reserved so shorter marks don't shift the year.
+const WORDMARK_LINE_HEIGHT = 71.52;
+const REPORT_WORDMARKS: Record<CategoryKey, Wordmark> = {
+  daily: { src: "/market/daily-market.svg", alt: "DailyMarket+", w: 456.94, h: 71.52 },
+  weekly: { src: "/market/weekly-market.svg", alt: "WeeklyMarket+", w: 546.65, h: 71.52 },
+  monthly: { src: "/market/monthly-market.svg", alt: "MonthlyMarket+", w: 577.43, h: 71.52 },
+  semester: { src: "/market/quarterly-market.svg", alt: "QuarterlyMarket+", w: 621.49, h: 71.52 },
+  yearly: { src: "/market/market-outlook.svg", alt: "Market+ Outlook", w: 578.44, h: 60.52 },
+  mutualFunds: { src: "/market/mutual-fund-insight.svg", alt: "Mutual Fund Insight+", w: 457.47, h: 148.93 },
+  fixedIncome: { src: "/market/fixed-income-insight.svg", alt: "Fixed Income Insight+", w: 483.68, h: 148.93 },
+  equity: { src: "/market/equity-insight.svg", alt: "EquityInsight+", w: 505.86, h: 78.63 },
+  macroPulse: { src: "/market/macro-pulse.svg", alt: "MacroPulse+", w: 433.19, h: 60.44 },
+};
+
 export default function MarketUpdate({ dict, entries, reportYear }: Props) {
   const [category, setCategory] = useState<CategoryKey>("daily");
   const [periodIndex, setPeriodIndex] = useState(0);
@@ -45,6 +64,7 @@ export default function MarketUpdate({ dict, entries, reportYear }: Props) {
     setPeriodIndex(0);
   };
 
+  const wordmark = REPORT_WORDMARKS[category];
   const categoryEntries = entries[category] ?? [];
   const periodLabels = isPeriodCategory(category)
     ? categoryEntries.map((e) => e.label)
@@ -172,13 +192,18 @@ export default function MarketUpdate({ dict, entries, reportYear }: Props) {
                   <p className="font-catalog font-bold text-[20px] sm:text-[22px] md:text-[24px] xl:text-[26px] leading-[1.5] tracking-[0.1em] text-navy">
                     {dict.reportTitle}
                   </p>
-                  <div className="mt-1 relative w-full h-6 md:h-7">
+                  <div
+                    className="mt-1 [--wm-k:0.336px] md:[--wm-k:0.392px]"
+                    style={{ minHeight: `calc(var(--wm-k) * ${WORDMARK_LINE_HEIGHT})` }}
+                  >
                     <Image
-                      src="/market/monthly-market.svg"
-                      alt={dict.reportSubtitle}
-                      fill
-                      sizes="220px"
-                      className="object-contain object-left"
+                      key={wordmark.src}
+                      src={wordmark.src}
+                      alt={wordmark.alt}
+                      width={wordmark.w}
+                      height={wordmark.h}
+                      className="block w-auto max-w-full object-contain object-left"
+                      style={{ height: `calc(var(--wm-k) * ${wordmark.h})` }}
                     />
                   </div>
                   <p className="mt-4 font-catalog font-normal italic text-[20px] sm:text-[22px] md:text-[24px] xl:text-[26px] leading-[1.5] tracking-[0.1em] text-gold">
