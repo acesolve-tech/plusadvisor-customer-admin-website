@@ -18,15 +18,22 @@ import Parallax from "../Parallax";
 import JournalsFilter from "./JournalsFilter";
 import ScrollTopOnPageChange from "./ScrollTopOnPageChange";
 import PagerLink from "./PagerLink";
-import { DEFAULT_SORT, type SortKey } from "./journalSort";
+import { DEFAULT_SORT, postYear, type SortKey } from "./journalSort";
 
 const POSTS_PER_PAGE = 9;
+
+const NO_RESULTS: Record<Locale, (year: number) => string> = {
+  en: (y) => `No journals published in ${y}.`,
+  id: (y) => `Tidak ada jurnal yang diterbitkan pada ${y}.`,
+  zh: (y) => `${y}年暂无发布的期刊。`,
+};
 
 type Props = {
   dict: JournalsGridDict;
   lang: Locale;
   page?: number;
   sort?: SortKey;
+  year?: number | null;
 };
 
 function sortPosts(posts: BlogPost[], sort: SortKey): BlogPost[] {
@@ -53,13 +60,30 @@ export default async function JournalsGrid({
   lang,
   page = 1,
   sort = DEFAULT_SORT,
+  year = null,
 }: Props) {
   const [everyPost, hero] = await Promise.all([
     getAllPosts(lang),
     getHeroPost(lang),
   ]);
-  const withoutHero = hero ? everyPost.filter((p) => p.id !== hero.id) : everyPost;
-  const allPosts = sortPosts(withoutHero, sort);
+  // Years offered in the filter menu: every year that has at least one post.
+  const years = [
+    ...new Set(
+      everyPost
+        .map((p) => postYear(p.date_published))
+        .filter((y): y is number => y !== null),
+    ),
+  ].sort((a, b) => b - a);
+
+  // With no year picked the hero is already shown above the grid, so skip it.
+  // When filtering by year, include it so the year's list is complete.
+  const pool =
+    year !== null
+      ? everyPost.filter((p) => postYear(p.date_published) === year)
+      : hero
+        ? everyPost.filter((p) => p.id !== hero.id)
+        : everyPost;
+  const allPosts = sortPosts(pool, sort);
   const totalPages = Math.max(1, Math.ceil(allPosts.length / POSTS_PER_PAGE));
   const currentPage = Math.min(Math.max(1, page), totalPages);
 
@@ -69,6 +93,7 @@ export default async function JournalsGrid({
   const pageHref = (n: number) => {
     const params = new URLSearchParams();
     if (sort !== DEFAULT_SORT) params.set("sort", sort);
+    if (year !== null) params.set("year", String(year));
     if (n !== 1) params.set("page", String(n));
     const qs = params.toString();
     return `/${lang}/journals${qs ? `?${qs}` : ""}`;
@@ -82,30 +107,57 @@ export default async function JournalsGrid({
       <ScrollTopOnPageChange page={currentPage} />
       <div className="px-5 sm:px-10 xl:px-20">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 md:gap-x-6 lg:gap-x-8 gap-y-10 md:gap-y-14 lg:gap-y-16">
-          <ScrollReveal
-            variant="fade-up"
-            delay={0}
-            duration={1600}
-            className="flex flex-col"
-          >
-            <div className="mb-6 md:mb-8">
+          <div className="flex flex-col">
+            {/* The filter persists across sort/year changes, so it only
+                animates on first load. Its menu must not be remounted. */}
+            <ScrollReveal
+              variant="fade-up"
+              delay={0}
+              duration={1600}
+              className="relative z-20 mb-6 md:mb-8"
+            >
               <JournalsFilter
                 lang={lang}
                 currentSort={sort}
+                currentYear={year}
+                years={years}
                 line1={dict.filterLine1}
                 line2={dict.filterLine2}
               />
-            </div>
+            </ScrollReveal>
 
-            {posts[0] && (
-              <JournalCard
-                post={posts[0]}
-                readMoreLabel={dict.readMore}
-                lang={lang}
-                className="mt-0 md:mt-4 lg:mt-8 xl:mt-13"
-              />
+            {!posts[0] && year !== null && (
+              <ScrollReveal
+                key={`empty-${year}`}
+                variant="fade-up"
+                delay={0}
+                duration={1600}
+              >
+                <p className="mt-4 font-catalog text-[16px] md:text-[18px] tracking-widest text-navy">
+                  {NO_RESULTS[lang](year)}
+                </p>
+              </ScrollReveal>
             )}
-          </ScrollReveal>
+
+            {/* Keyed by post so a new first card (after sort/year/page change)
+                remounts and fades up like the rest of the grid. */}
+            {posts[0] && (
+              <ScrollReveal
+                key={posts[0].id}
+                variant="fade-up"
+                delay={0}
+                duration={1600}
+                className="flex flex-col"
+              >
+                <JournalCard
+                  post={posts[0]}
+                  readMoreLabel={dict.readMore}
+                  lang={lang}
+                  className="mt-0 md:mt-4 lg:mt-8 xl:mt-13"
+                />
+              </ScrollReveal>
+            )}
+          </div>
 
           {posts.slice(1).map((post, i) => {
             // Grid position of this item = i + 2 (item at slice index 0 is grid position 2)
