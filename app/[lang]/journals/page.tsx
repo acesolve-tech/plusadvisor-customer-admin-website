@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import Hero from "../../components/journals/Hero";
 import LatestFeatured from "../../components/journals/LatestFeatured";
 import JournalsGrid from "../../components/journals/JournalsGrid";
-import { DEFAULT_SORT, isSortKey } from "../../components/journals/journalSort";
+import { DEFAULT_SORT, isSortKey, parseYear } from "../../components/journals/journalSort";
 import WhistleBlower from "../../components/WhistleBlower";
 import { getDictionary, hasLocale } from "../dictionaries";
 import { buildPageMetadata } from "../../lib/seo";
@@ -32,13 +32,16 @@ export default async function Journals({
   if (!hasLocale(lang)) notFound();
   const { journals, whistleBlower } = await getDictionary(lang);
 
-  const { page, sort } = await searchParams;
+  const { page, sort, year } = await searchParams;
   const rawPage = Array.isArray(page) ? page[0] : page;
   const pageNumber = Number.parseInt(rawPage ?? "1", 10);
   const currentPage = Number.isFinite(pageNumber) && pageNumber > 0 ? pageNumber : 1;
 
   const rawSort = Array.isArray(sort) ? sort[0] : sort;
   const currentSort = isSortKey(rawSort) ? rawSort : DEFAULT_SORT;
+
+  const rawYear = Array.isArray(year) ? year[0] : year;
+  const currentYear = parseYear(rawYear);
 
   return (
     <>
@@ -49,6 +52,7 @@ export default async function Journals({
         lang={lang}
         page={currentPage}
         sort={currentSort}
+        year={currentYear}
       />
       <WhistleBlower dict={whistleBlower} />
     </>
