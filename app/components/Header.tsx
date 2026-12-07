@@ -335,7 +335,7 @@ function ResultsList({
       {results.map((post) => (
         <li key={post.id}>
           <a
-            href={`/${lang}/journals/${post.id}`}
+            href={`/${lang}/journals/${post.slug || post.id}`}
             onClick={onSelect}
             className="flex items-center gap-3 px-3 py-2 hover:bg-navy/5 transition-colors"
           >

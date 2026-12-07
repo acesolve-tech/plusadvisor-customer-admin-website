@@ -142,7 +142,7 @@ export default async function FeaturedJournals({ dict, lang }: Props) {
                 {post.title}
               </h3>
               <Link
-                href={`/${lang}/journals/${post.id}`}
+                href={`/${lang}/journals/${post.slug || post.id}`}
                 className="mt-3 md:mt-4 inline-flex items-center justify-center rounded-[15px] border border-navy h-9.5 w-28 md:w-32.5 font-saira font-normal text-[14px] sm:text-[15px] md:text-[16px] lg:text-[17px] xl:text-[18px] leading-none tracking-normal text-center text-navy transition-colors duration-300 ease-in-out hover:bg-navy hover:text-white"
               >
                 {dict.readMore}
