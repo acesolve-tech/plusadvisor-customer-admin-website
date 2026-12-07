@@ -8,13 +8,19 @@ const LEGACY_LOCALE = "id";
 
 const nextConfig: NextConfig = {
   async redirects() {
-    const renamed = Object.entries(legacySlugs).map(([from, to]) => ({
-      source: `/blog/${from}`,
-      destination: `/${LEGACY_LOCALE}/journals/${to}`,
-      permanent: true,
-    }));
+    const renamed = Object.entries(legacySlugs).flatMap(([from, to]) => [
+      { source: `/blog/${from}`, destination: `/${LEGACY_LOCALE}/journals/${to}`, permanent: true },
+      { source: `/:lang(en|id|zh)/blog/${from}`, destination: `/:lang/journals/${to}`, permanent: true },
+    ]);
     return [
       ...renamed,
+      // The proxy prefixed old links with a locale (/en/blog/...) before these
+      // redirects existed, so those URLs are out there too.
+      { source: "/:lang(en|id|zh)/blog", destination: "/:lang/journals", permanent: true },
+      { source: "/:lang(en|id|zh)/blog/:kind(category|tag|author|page)/:rest*", destination: "/:lang/journals", permanent: true },
+      { source: "/:lang(en|id|zh)/blog/:slug", destination: "/:lang/journals/:slug", permanent: true },
+      { source: "/:lang(en|id|zh)/layanan", destination: "/:lang/office", permanent: true },
+      { source: "/:lang(en|id|zh)/kontak", destination: "/:lang/contact", permanent: true },
       { source: "/blog", destination: `/${LEGACY_LOCALE}/journals`, permanent: true },
       { source: "/blog/:kind(category|tag|author|page)/:rest*", destination: `/${LEGACY_LOCALE}/journals`, permanent: true },
       { source: "/blog/:slug", destination: `/${LEGACY_LOCALE}/journals/:slug`, permanent: true },
