@@ -1,6 +1,27 @@
 import type { NextConfig } from "next";
+import legacySlugs from "./app/lib/legacy-slugs.json";
+
+// The old WordPress site (same domain) was in Indonesian, so its URLs land on
+// the /id pages. Permanent redirects pass the old pages' Google ranking and
+// backlinks on to the new URLs.
+const LEGACY_LOCALE = "id";
 
 const nextConfig: NextConfig = {
+  async redirects() {
+    const renamed = Object.entries(legacySlugs).map(([from, to]) => ({
+      source: `/blog/${from}`,
+      destination: `/${LEGACY_LOCALE}/journals/${to}`,
+      permanent: true,
+    }));
+    return [
+      ...renamed,
+      { source: "/blog", destination: `/${LEGACY_LOCALE}/journals`, permanent: true },
+      { source: "/blog/:kind(category|tag|author|page)/:rest*", destination: `/${LEGACY_LOCALE}/journals`, permanent: true },
+      { source: "/blog/:slug", destination: `/${LEGACY_LOCALE}/journals/:slug`, permanent: true },
+      { source: "/layanan", destination: `/${LEGACY_LOCALE}/office`, permanent: true },
+      { source: "/kontak", destination: `/${LEGACY_LOCALE}/contact`, permanent: true },
+    ];
+  },
   images: {
     // Keep optimized images cached for 31 days instead of the 4-hour default.
     // Uploaded images get unique, timestamped names, so a new upload never

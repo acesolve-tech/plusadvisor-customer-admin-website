@@ -91,7 +91,7 @@ export default async function LatestFeatured({ dict, lang }: Props) {
               className="mt-2 md:mt-3 w-fit"
             >
               <Link
-                href={`/${lang}/journals/${latest.id}`}
+                href={`/${lang}/journals/${latest.slug || latest.id}`}
                 className="inline-flex justify-center items-center rounded-[15px] border border-white h-9.5 w-32.5 font-saira font-normal text-[14px] sm:text-[15px] md:text-[16px] lg:text-[17px] xl:text-[18px] leading-none tracking-normal text-center text-white transition-colors duration-300 ease-in-out hover:bg-white hover:text-navy"
               >
                 {dict.readMore}

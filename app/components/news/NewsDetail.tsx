@@ -40,6 +40,15 @@ function wrapTables(html: string): string {
     .replace(TABLE_CLOSE_RE, "</table></div>");
 }
 
+// Internal links are stored without a locale (e.g. /journals/some-slug) so
+// one article body works in every language. Point them at the reader's locale
+// here instead of making the proxy redirect each click.
+const BARE_INTERNAL_HREF_RE = /(<a\b[^>]*\shref=")\/(?!\/|en(?:[/"?#]|$)|id(?:[/"?#]|$)|zh(?:[/"?#]|$))/gi;
+
+function localizeLinks(html: string, lang: Locale): string {
+  return html.replace(BARE_INTERNAL_HREF_RE, `$1/${lang}/`);
+}
+
 export default function NewsDetail({ dict, lang, post }: Props) {
   const labels = LOCAL_LABELS[lang];
 
@@ -56,7 +65,7 @@ export default function NewsDetail({ dict, lang, post }: Props) {
           <article className="order-2 lg:order-1 flex-1 min-w-0 px-5 sm:px-10 xl:px-20 py-10 sm:py-14 lg:py-20">
             <div
               className="article-content font-raleway text-navy"
-              dangerouslySetInnerHTML={{ __html: wrapTables(post.content_html) }}
+              dangerouslySetInnerHTML={{ __html: wrapTables(localizeLinks(post.content_html, lang)) }}
             />
           </article>
 
@@ -67,7 +76,7 @@ export default function NewsDetail({ dict, lang, post }: Props) {
               </h2>
               <ShareButtons
                 title={post.title}
-                fallbackPath={`/${lang}/journals/${post.id}`}
+                fallbackPath={`/${lang}/journals/${post.slug || post.id}`}
                 labels={{
                   whatsappLabel: dict.sidebar.whatsappLabel,
                   copyLabel: dict.sidebar.copyLabel,
@@ -96,7 +105,7 @@ export default function NewsDetail({ dict, lang, post }: Props) {
                 {recent.map((r) => (
                   <Link
                     key={r.id}
-                    href={`/${lang}/journals/${r.id}`}
+                    href={`/${lang}/journals/${r.slug || r.id}`}
                     className="group flex gap-4 items-start"
                   >
                     <div className="relative shrink-0 w-24 h-24 rounded-lg overflow-hidden">
