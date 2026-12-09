@@ -144,8 +144,6 @@ export default function MarketUpdateListPage() {
         <div className="space-y-6">
           {CATEGORY_KEYS.map((key) => {
             const rows = grouped.get(key) ?? [];
-            const isPeriod = isPeriodCategory(key);
-            const canAdd = isPeriod || rows.length === 0;
             const isOpen = openAdd === key;
             return (
               <section
@@ -158,28 +156,25 @@ export default function MarketUpdateListPage() {
                       {CATEGORY_LABELS[key]}
                     </h2>
                     <p className="text-xs text-neutral-500">
-                      {isPeriod
-                        ? "Period category — each entry is a child period."
-                        : "Insight category — single PDF."}
+                      {isPeriodCategory(key) ? "Period" : "Insight"} category —
+                      each entry is a labelled PDF; drag to reorder.
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
                     <span className="text-xs text-neutral-500">
                       {rows.length} {rows.length === 1 ? "entry" : "entries"}
                     </span>
-                    {canAdd && (
-                      <button
-                        type="button"
-                        onClick={() => setOpenAdd(isOpen ? null : key)}
-                        className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                          isOpen
-                            ? "border border-navy/20 bg-white text-navy hover:bg-gold/5"
-                            : "bg-navy text-white hover:bg-navy/90"
-                        }`}
-                      >
-                        {isOpen ? "Cancel" : "+ Add"}
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => setOpenAdd(isOpen ? null : key)}
+                      className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                        isOpen
+                          ? "border border-navy/20 bg-white text-navy hover:bg-gold/5"
+                          : "bg-navy text-white hover:bg-navy/90"
+                      }`}
+                    >
+                      {isOpen ? "Cancel" : "+ Add"}
+                    </button>
                   </div>
                 </header>
 
@@ -200,7 +195,6 @@ export default function MarketUpdateListPage() {
                 ) : (
                   <EntriesList
                     rows={rows}
-                    isPeriod={isPeriod}
                     deletingId={deletingId}
                     onDelete={handleDelete}
                     onError={setError}
@@ -228,7 +222,6 @@ function InlineAddEntry({
   onCreated: () => void;
   onError: (msg: string) => void;
 }) {
-  const isPeriod = isPeriodCategory(categoryKey);
   const [label, setLabel] = useState("");
   const [pdfUrl, setPdfUrl] = useState("");
   const [pdfPath, setPdfPath] = useState("");
@@ -237,9 +230,7 @@ function InlineAddEntry({
   const [localError, setLocalError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const handlePdfUpload = async (
-    e: React.ChangeEvent<HTMLInputElement>,
-  ) => {
+  const handlePdfUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
@@ -262,7 +253,7 @@ function InlineAddEntry({
 
   const handleSave = async () => {
     setLocalError(null);
-    if (isPeriod && !label.trim()) {
+    if (!label.trim()) {
       setLocalError("Label is required.");
       return;
     }
@@ -300,20 +291,18 @@ function InlineAddEntry({
       )}
 
       <div className="grid gap-3 sm:grid-cols-2">
-        {isPeriod && (
-          <div className="sm:col-span-2">
-            <label className="mb-1 block text-xs font-medium text-neutral-700">
-              Label *
-            </label>
-            <input
-              type="text"
-              value={label}
-              onChange={(e) => setLabel(e.target.value)}
-              placeholder={placeholderForCategory(categoryKey)}
-              className="w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-500 focus:ring-1 focus:ring-neutral-500"
-            />
-          </div>
-        )}
+        <div className="sm:col-span-2">
+          <label className="mb-1 block text-xs font-medium text-neutral-700">
+            Label *
+          </label>
+          <input
+            type="text"
+            value={label}
+            onChange={(e) => setLabel(e.target.value)}
+            placeholder={placeholderForCategory(categoryKey)}
+            className="w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-neutral-500 focus:ring-1 focus:ring-neutral-500"
+          />
+        </div>
 
         <div className="sm:col-span-2">
           <label className="mb-1 block text-xs font-medium text-neutral-700">
@@ -390,19 +379,17 @@ function placeholderForCategory(key: CategoryKey): string {
     case "yearly":
       return "e.g. 2026";
     default:
-      return "";
+      return "e.g. December 2026";
   }
 }
 
 function EntriesList({
   rows,
-  isPeriod,
   deletingId,
   onDelete,
   onError,
 }: {
   rows: MarketUpdateEntry[];
-  isPeriod: boolean;
   deletingId: string | null;
   onDelete: (entry: MarketUpdateEntry) => void | Promise<void>;
   onError: (msg: string) => void;
@@ -415,7 +402,7 @@ function EntriesList({
     setLocalRows(rows);
   }, [rows]);
 
-  const canDrag = isPeriod && localRows.length > 1;
+  const canDrag = localRows.length > 1;
 
   const handleDragStart = (id: string) => (e: React.DragEvent) => {
     if (!canDrag) return;
@@ -453,7 +440,9 @@ function EntriesList({
 
     const updates = reordered
       .map((r, i) => ({ id: r.id, order: i }))
-      .filter((u, i) => localRows[i]?.id !== u.id || localRows[i]?.order !== u.order);
+      .filter(
+        (u, i) => localRows[i]?.id !== u.id || localRows[i]?.order !== u.order,
+      );
 
     try {
       await reorderMarketEntries(updates);
@@ -469,7 +458,7 @@ function EntriesList({
       <thead className="bg-neutral-50 text-left text-xs uppercase tracking-wider text-neutral-500">
         <tr>
           {canDrag && <th className="w-8 px-2 py-2" aria-hidden />}
-          <th className="px-4 py-2 font-medium">{isPeriod ? "Label" : "—"}</th>
+          <th className="px-4 py-2 font-medium">Label</th>
           <th className="px-4 py-2 font-medium">PDF</th>
           <th className="w-32 px-4 py-2 font-medium">Actions</th>
         </tr>
@@ -500,7 +489,11 @@ function EntriesList({
                 </td>
               )}
               <td className="px-4 py-2 text-neutral-800">
-                {entry.label || "—"}
+                {entry.label || (
+                  <span className="text-amber-700">
+                    No label — click Edit to add one
+                  </span>
+                )}
               </td>
               <td className="px-4 py-2">
                 {entry.pdfUrl ? (

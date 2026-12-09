@@ -37,8 +37,12 @@ function toDraft(initial?: MarketUpdateEntry): MarketUpdateDraft {
     categoryKey: initial.categoryKey,
     label: initial.label,
     translations: {
-      ...(initial.translations.id ? { id: { ...initial.translations.id } } : {}),
-      ...(initial.translations.zh ? { zh: { ...initial.translations.zh } } : {}),
+      ...(initial.translations.id
+        ? { id: { ...initial.translations.id } }
+        : {}),
+      ...(initial.translations.zh
+        ? { zh: { ...initial.translations.zh } }
+        : {}),
     },
     pdfUrl: initial.pdfUrl,
     pdfPath: initial.pdfPath,
@@ -55,8 +59,6 @@ export default function MarketUpdateForm({ mode, initial, onSubmit }: Props) {
   const [translating, setTranslating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-
-  const isPeriod = isPeriodCategory(draft.categoryKey);
 
   const update = <K extends keyof MarketUpdateDraft>(
     key: K,
@@ -86,7 +88,10 @@ export default function MarketUpdateForm({ mode, initial, onSubmit }: Props) {
           format: "plain",
         }),
       });
-      const data = (await res.json()) as { translated?: string; error?: string };
+      const data = (await res.json()) as {
+        translated?: string;
+        error?: string;
+      };
       if (!res.ok || typeof data.translated !== "string") {
         throw new Error(data.error || `Translate failed (${res.status})`);
       }
@@ -98,9 +103,7 @@ export default function MarketUpdateForm({ mode, initial, onSubmit }: Props) {
     }
   };
 
-  const handlePdfUpload = async (
-    e: React.ChangeEvent<HTMLInputElement>,
-  ) => {
+  const handlePdfUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
@@ -123,8 +126,8 @@ export default function MarketUpdateForm({ mode, initial, onSubmit }: Props) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (isPeriod && !draft.label.trim()) {
-      setError("English label is required for period categories.");
+    if (!draft.label.trim()) {
+      setError("English label is required.");
       setLabelLocale("en");
       return;
     }
@@ -198,77 +201,79 @@ export default function MarketUpdateForm({ mode, initial, onSubmit }: Props) {
         </select>
       </Field>
 
-      {isPeriod && (
-        <div className="rounded-lg border border-neutral-200 bg-white">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 px-4 py-3">
-            <div role="tablist" aria-label="Label language" className="flex gap-1">
-              {MARKET_UPDATE_LOCALES.map((loc) => {
-                const isActive = loc === labelLocale;
-                const hasContent =
-                  loc === "en"
-                    ? Boolean(draft.label.trim())
-                    : Boolean(draft.translations[loc]?.label.trim());
-                return (
-                  <button
-                    key={loc}
-                    role="tab"
-                    aria-selected={isActive}
-                    type="button"
-                    onClick={() => setLabelLocale(loc)}
-                    className={`rounded-md px-3 py-1.5 text-sm transition-colors ${
-                      isActive
-                        ? "bg-navy text-white"
-                        : "bg-white text-navy hover:bg-neutral-100"
-                    }`}
-                  >
-                    {LOCALE_LABELS[loc]}
-                    {!hasContent && loc !== "en" && (
-                      <span className="ml-1.5 text-[10px] uppercase opacity-60">
-                        empty
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-            {labelLocale !== "en" && (
-              <button
-                type="button"
-                onClick={() => void handleTranslateFromEn()}
-                disabled={translating || !draft.label.trim()}
-                className="rounded-md border border-navy/30 bg-white px-3 py-1.5 text-xs font-medium text-navy hover:bg-navy/5 disabled:opacity-40"
-                title={
-                  draft.label.trim()
-                    ? "Auto-fill this tab from English"
-                    : "Fill in the English tab first"
-                }
-              >
-                {translating ? "Translating…" : "Translate from English"}
-              </button>
-            )}
+      <div className="rounded-lg border border-neutral-200 bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 px-4 py-3">
+          <div
+            role="tablist"
+            aria-label="Label language"
+            className="flex gap-1"
+          >
+            {MARKET_UPDATE_LOCALES.map((loc) => {
+              const isActive = loc === labelLocale;
+              const hasContent =
+                loc === "en"
+                  ? Boolean(draft.label.trim())
+                  : Boolean(draft.translations[loc]?.label.trim());
+              return (
+                <button
+                  key={loc}
+                  role="tab"
+                  aria-selected={isActive}
+                  type="button"
+                  onClick={() => setLabelLocale(loc)}
+                  className={`rounded-md px-3 py-1.5 text-sm transition-colors ${
+                    isActive
+                      ? "bg-navy text-white"
+                      : "bg-white text-navy hover:bg-neutral-100"
+                  }`}
+                >
+                  {LOCALE_LABELS[loc]}
+                  {!hasContent && loc !== "en" && (
+                    <span className="ml-1.5 text-[10px] uppercase opacity-60">
+                      empty
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
-          <div className="p-4">
-            <Field
-              label={
-                labelLocale === "en"
-                  ? "Label *"
-                  : `Label (${LOCALE_LABELS[labelLocale]})`
+          {labelLocale !== "en" && (
+            <button
+              type="button"
+              onClick={() => void handleTranslateFromEn()}
+              disabled={translating || !draft.label.trim()}
+              className="rounded-md border border-navy/30 bg-white px-3 py-1.5 text-xs font-medium text-navy hover:bg-navy/5 disabled:opacity-40"
+              title={
+                draft.label.trim()
+                  ? "Auto-fill this tab from English"
+                  : "Fill in the English tab first"
               }
             >
-              <Input
-                value={getMarketLabelFor(draft, labelLocale)}
-                onChange={(v) => updateLabel(v)}
-                placeholder={placeholderForCategory(draft.categoryKey)}
-              />
-              <p className="mt-1 text-xs text-neutral-500">
-                Shown as a chip on the client under{" "}
-                {CATEGORY_LABELS[draft.categoryKey]}. Falls back to English if a
-                locale is empty.
-              </p>
-            </Field>
-          </div>
+              {translating ? "Translating…" : "Translate from English"}
+            </button>
+          )}
         </div>
-      )}
+        <div className="p-4">
+          <Field
+            label={
+              labelLocale === "en"
+                ? "Label *"
+                : `Label (${LOCALE_LABELS[labelLocale]})`
+            }
+          >
+            <Input
+              value={getMarketLabelFor(draft, labelLocale)}
+              onChange={(v) => updateLabel(v)}
+              placeholder={placeholderForCategory(draft.categoryKey)}
+            />
+            <p className="mt-1 text-xs text-neutral-500">
+              Shown as a chip on the client under{" "}
+              {CATEGORY_LABELS[draft.categoryKey]}. Falls back to English if a
+              locale is empty.
+            </p>
+          </Field>
+        </div>
+      </div>
 
       <Field label="PDF *">
         <div className="flex gap-2">
@@ -342,7 +347,7 @@ function placeholderForCategory(key: CategoryKey): string {
     case "yearly":
       return "e.g. 2026";
     default:
-      return "";
+      return "e.g. December 2026";
   }
 }
 

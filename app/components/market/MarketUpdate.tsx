@@ -33,9 +33,6 @@ type Props = {
   reportYear: string;
 };
 
-const isPeriodCategory = (key: CategoryKey): key is PeriodCategoryKey =>
-  (PERIOD_CATEGORY_KEYS as readonly string[]).includes(key);
-
 // Report-card wordmark per tab (designer SVGs). All were drawn at one font
 // size, so a single px-per-unit scale (--wm-k) keeps the text the same size on
 // every tab; w/h are each file's viewBox. Two-line marks are simply taller.
@@ -66,12 +63,10 @@ export default function MarketUpdate({ dict, entries, reportYear }: Props) {
 
   const wordmark = REPORT_WORDMARKS[category];
   const categoryEntries = entries[category] ?? [];
-  const periodLabels = isPeriodCategory(category)
-    ? categoryEntries.map((e) => e.label)
-    : null;
-  const selectedEntry = isPeriodCategory(category)
-    ? categoryEntries[periodIndex]
-    : categoryEntries[0];
+  // Every category (period and insight) can hold several labelled reports;
+  // each one is a chip that selects which PDF the download button serves.
+  const periodLabels = categoryEntries.map((e) => e.label);
+  const selectedEntry = categoryEntries[periodIndex] ?? categoryEntries[0];
   // Routed through /api/market-pdf so the browser downloads the file instead
   // of opening it (the PDF is on Firebase Storage, where `download` is ignored).
   const downloadHref = selectedEntry?.pdfUrl
@@ -286,7 +281,7 @@ export default function MarketUpdate({ dict, entries, reportYear }: Props) {
 
               <div className="mt-11 lg:mt-11.5 border-t border-navy" />
 
-              {periodLabels && (
+              {periodLabels.length > 0 && (
                 <div className="mt-4.5 lg:mt-5 flex flex-wrap items-center gap-2 sm:gap-3 md:gap-4 lg:gap-5 xl:gap-6">
                   {periodLabels.map((label, i) => {
                     const isActive = i === periodIndex;
