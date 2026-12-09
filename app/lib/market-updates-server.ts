@@ -94,15 +94,27 @@ function pickLabel(entry: MarketEntry, lang: Locale): string {
   return translated || entry.label;
 }
 
+// Insight entries created before labels existed have no label. Show their
+// upload month (e.g. "Dec 2026") so the chip is never blank.
+function fallbackLabel(createdAt: unknown, lang: Locale): string {
+  const toDate = (createdAt as { toDate?: () => Date } | null)?.toDate;
+  if (typeof toDate !== "function") return "PDF";
+  return new Intl.DateTimeFormat(lang, { month: "short", year: "numeric" }).format(
+    toDate.call(createdAt),
+  );
+}
+
 export const getMarketEntries = unstable_cache(
   async (lang: Locale): Promise<Record<CategoryKey, MarketEntry[]>> => {
     console.log("[cache-miss] getMarketEntries", lang);
     const snap = await getDocs(collection(getDb(), "market-updates"));
     const grouped: Record<string, MarketEntry[]> = {};
     for (const d of snap.docs) {
-      const entry = mapDoc(d.id, d.data());
+      const data = d.data();
+      const entry = mapDoc(d.id, data);
       if (!entry.pdfUrl) continue;
-      const localized: MarketEntry = { ...entry, label: pickLabel(entry, lang) };
+      const label = pickLabel(entry, lang).trim() || fallbackLabel(data.createdAt, lang);
+      const localized: MarketEntry = { ...entry, label };
       (grouped[entry.categoryKey] ||= []).push(localized);
     }
     for (const key of Object.keys(grouped)) {
