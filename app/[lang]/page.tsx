@@ -7,15 +7,16 @@ import BeyondFinancialAdvice from "../components/home/BeyondFinancialAdvice";
 import Quote from "../components/home/Quote";
 import FeaturedJournals from "../components/home/FeaturedJournals";
 import WhistleBlower from "../components/WhistleBlower";
-import { getDictionary, hasLocale } from "./dictionaries";
+import { hasLocale } from "./dictionaries";
 import { buildPageMetadata } from "../lib/seo";
+import { getHomeDictionary } from "../lib/home-vps";
 
 export async function generateMetadata({
   params,
 }: PageProps<"/[lang]">): Promise<Metadata> {
   const { lang } = await params;
   if (!hasLocale(lang)) return {};
-  const { home } = await getDictionary(lang);
+  const { home } = await getHomeDictionary(lang);
   return buildPageMetadata({
     locale: lang,
     path: "",
@@ -29,7 +30,7 @@ export async function generateMetadata({
 export default async function Home({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
-  const { home, ourServicePillars, whistleBlower } = await getDictionary(lang);
+  const { home, ourServicePillars, whistleBlower } = await getHomeDictionary(lang);
 
   return (
     <>

@@ -64,8 +64,10 @@ function getDb(): Firestore {
   return getFirestore(getApp());
 }
 
+// Firestore returns Timestamps; the VPS copy stores the same dates as ISO strings.
 function timestampToIso(input: unknown): string | null {
-  return input instanceof Timestamp ? input.toDate().toISOString() : null;
+  if (input instanceof Timestamp) return input.toDate().toISOString();
+  return typeof input === "string" && input ? input : null;
 }
 
 function normalizeSeo(input: unknown): FirestoreJournalSeo {
@@ -95,7 +97,7 @@ function normalizeTranslations(
   return out;
 }
 
-function mapDoc(id: string, data: Record<string, unknown>): FirestoreJournal {
+export function mapDoc(id: string, data: Record<string, unknown>): FirestoreJournal {
   return {
     id,
     title: (data.title as string) ?? "",

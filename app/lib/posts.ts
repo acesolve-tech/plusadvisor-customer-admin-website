@@ -67,7 +67,7 @@ function pickLocale(
   };
 }
 
-function toBlogPost(journal: FirestoreJournal, lang: Locale): BlogPost {
+export function toBlogPost(journal: FirestoreJournal, lang: Locale): BlogPost {
   const localized = pickLocale(journal, lang);
   const text = stripHtml(localized.content);
   const words = text ? text.split(" ").length : 0;

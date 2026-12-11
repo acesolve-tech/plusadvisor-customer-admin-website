@@ -29,7 +29,7 @@ function getDb(): Firestore {
   return getFirestore(getApp());
 }
 
-async function loadFallback(locale: Locale): Promise<Dictionary> {
+export async function loadFallback(locale: Locale): Promise<Dictionary> {
   const mod = await import(`../[lang]/dictionaries/${locale}.json`);
   return mod.default as Dictionary;
 }
@@ -40,7 +40,7 @@ async function loadFallback(locale: Locale): Promise<Dictionary> {
  * from the schema hides it on the site. Missing keys in the override
  * fall back to the bundled default.
  */
-function mergeWithSchema<T>(base: T, override: unknown): T {
+export function mergeWithSchema<T>(base: T, override: unknown): T {
   if (override === undefined || override === null) return base;
 
   if (Array.isArray(base)) {
@@ -107,7 +107,7 @@ const LEGACY_MARKET_DEFAULTS: {
   },
 ];
 
-function upgradeLegacyDefaults(content: Dictionary, bundled: Dictionary): Dictionary {
+export function upgradeLegacyDefaults(content: Dictionary, bundled: Dictionary): Dictionary {
   let market = content.market;
   for (const { field, key, values } of LEGACY_MARKET_DEFAULTS) {
     const current = market[field][key];
