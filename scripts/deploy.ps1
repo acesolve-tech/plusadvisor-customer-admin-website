@@ -6,7 +6,7 @@
 #               powershell -File scripts\deploy.ps1 -App plusadvisor
 #
 # Steps: pull, install packages only if they changed (with the app stopped,
-# never npm ci), back up .next, clear the Next.js data cache, build, restart.
+# never npm ci), apply new database migrations, back up .next, clear the Next.js data cache, build, restart.
 # If the build fails, the previous build is put back and the app restarted.
 
 param(
@@ -43,6 +43,11 @@ if ($changed -contains "package.json" -or $changed -contains "package-lock.json"
   $installExit = $LASTEXITCODE
   pm2 restart $App | Out-Null
   if ($installExit -ne 0) { Fail "npm install. The app was restarted on its previous build." }
+}
+
+if (Test-Path db\migrations) {
+  Step "Database migrations"
+  Run "database migration (the site was not changed)" { node --env-file=.env.production scripts/migrate.mjs }
 }
 
 Step "Back up .next to .next-backup"
