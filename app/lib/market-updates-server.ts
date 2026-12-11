@@ -11,6 +11,7 @@ import {
 } from "firebase/firestore";
 import type { Locale } from "../[lang]/dictionaries";
 import { CACHE_TAGS, CACHE_TTL_SECONDS } from "./cache-tags";
+import { getPool, postgresEnabled } from "./db";
 
 export const PERIOD_CATEGORY_KEYS = [
   "daily",
@@ -96,22 +97,34 @@ function pickLabel(entry: MarketEntry, lang: Locale): string {
 
 // Insight entries created before labels existed have no label. Show their
 // upload month (e.g. "Dec 2026") so the chip is never blank.
+// createdAt is a Firestore Timestamp, or an ISO string from PostgreSQL.
 function fallbackLabel(createdAt: unknown, lang: Locale): string {
   const toDate = (createdAt as { toDate?: () => Date } | null)?.toDate;
-  if (typeof toDate !== "function") return "PDF";
-  return new Intl.DateTimeFormat(lang, { month: "short", year: "numeric" }).format(
-    toDate.call(createdAt),
-  );
+  const date =
+    typeof toDate === "function"
+      ? toDate.call(createdAt)
+      : typeof createdAt === "string" && createdAt
+        ? new Date(createdAt)
+        : null;
+  if (!date || Number.isNaN(date.getTime())) return "PDF";
+  return new Intl.DateTimeFormat(lang, { month: "short", year: "numeric" }).format(date);
+}
+
+async function readMarketDocs(): Promise<{ id: string; data: Record<string, unknown> }[]> {
+  if (postgresEnabled()) {
+    const { rows } = await getPool().query("SELECT id, data FROM market_updates");
+    return rows;
+  }
+  const snap = await getDocs(collection(getDb(), "market-updates"));
+  return snap.docs.map((d) => ({ id: d.id, data: d.data() }));
 }
 
 export const getMarketEntries = unstable_cache(
   async (lang: Locale): Promise<Record<CategoryKey, MarketEntry[]>> => {
     console.log("[cache-miss] getMarketEntries", lang);
-    const snap = await getDocs(collection(getDb(), "market-updates"));
     const grouped: Record<string, MarketEntry[]> = {};
-    for (const d of snap.docs) {
-      const data = d.data();
-      const entry = mapDoc(d.id, data);
+    for (const { id, data } of await readMarketDocs()) {
+      const entry = mapDoc(id, data);
       if (!entry.pdfUrl) continue;
       const label = pickLabel(entry, lang).trim() || fallbackLabel(data.createdAt, lang);
       const localized: MarketEntry = { ...entry, label };
@@ -137,9 +150,15 @@ export const getMarketEntries = unstable_cache(
 export const getMarketReportYear = unstable_cache(
   async (): Promise<string> => {
     console.log("[cache-miss] getMarketReportYear");
-    const snap = await getDoc(doc(getDb(), "settings", "market"));
-    if (!snap.exists()) return String(new Date().getFullYear());
-    const data = snap.data();
+    let data: Record<string, unknown> | undefined;
+    if (postgresEnabled()) {
+      const { rows } = await getPool().query("SELECT data FROM settings WHERE key = 'market'");
+      data = rows[0]?.data;
+    } else {
+      const snap = await getDoc(doc(getDb(), "settings", "market"));
+      data = snap.exists() ? snap.data() : undefined;
+    }
+    if (!data) return String(new Date().getFullYear());
     const year =
       typeof data.reportYear === "string" && data.reportYear
         ? data.reportYear

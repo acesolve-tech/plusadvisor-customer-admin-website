@@ -1,9 +1,9 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
-import { Pool } from "pg";
 import type { Dictionary, Locale } from "../[lang]/dictionaries";
 import { getDictionary } from "../[lang]/dictionaries";
 import { CACHE_TAGS, CACHE_TTL_SECONDS } from "./cache-tags";
+import { getPool, postgresEnabled } from "./db";
 import {
   loadFallback,
   mergeWithSchema,
@@ -18,16 +18,6 @@ import {
 
 const vpsEnabled = () =>
   process.env.TRIAL_DATA_SOURCE === "vps" && !!process.env.DATABASE_URL;
-
-let pool: Pool | undefined;
-function getPool(): Pool {
-  pool ??= new Pool({
-    connectionString: process.env.DATABASE_URL,
-    max: 5,
-    connectionTimeoutMillis: 3000,
-  });
-  return pool;
-}
 
 // Throws on failure so unstable_cache never stores a failed read.
 const getVpsSiteContent = unstable_cache(
@@ -49,6 +39,8 @@ export async function getTrialDictionary(
   locale: Locale,
   page: string,
 ): Promise<Dictionary> {
+  // DATA_SOURCE=postgres: every page reads PostgreSQL, so the trial path is moot.
+  if (postgresEnabled()) return getDictionary(locale);
   if (vpsEnabled()) {
     try {
       const [stored, bundled] = await Promise.all([

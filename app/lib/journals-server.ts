@@ -13,6 +13,7 @@ import {
   type Firestore,
 } from "firebase/firestore";
 import { CACHE_TAGS, CACHE_TTL_SECONDS } from "./cache-tags";
+import { getPool, postgresEnabled } from "./db";
 
 export type FirestoreJournalSeo = {
   title: string;
@@ -64,8 +65,10 @@ function getDb(): Firestore {
   return getFirestore(getApp());
 }
 
+// Firestore returns Timestamps; PostgreSQL rows hold the same dates as ISO strings.
 function timestampToIso(input: unknown): string | null {
-  return input instanceof Timestamp ? input.toDate().toISOString() : null;
+  if (input instanceof Timestamp) return input.toDate().toISOString();
+  return typeof input === "string" && input ? input : null;
 }
 
 function normalizeSeo(input: unknown): FirestoreJournalSeo {
@@ -116,22 +119,30 @@ function mapDoc(id: string, data: Record<string, unknown>): FirestoreJournal {
   };
 }
 
+function sortByPublished(journals: FirestoreJournal[]): FirestoreJournal[] {
+  return journals.sort((a, b) => {
+    const bT = b.publishedAt ? Date.parse(b.publishedAt) : 0;
+    const aT = a.publishedAt ? Date.parse(a.publishedAt) : 0;
+    return bT - aT;
+  });
+}
+
 export const getPublishedJournals = unstable_cache(
   async (): Promise<FirestoreJournal[]> => {
+    if (postgresEnabled()) {
+      const { rows } = await getPool().query(
+        "SELECT id, data FROM journals WHERE status = 'published'",
+      );
+      return sortByPublished(rows.map((r) => mapDoc(r.id, r.data)));
+    }
     console.log("[cache-miss] getPublishedJournals fetching Firestore");
     const q = query(
       collection(getDb(), "journals"),
       where("status", "==", "published"),
     );
     const snap = await getDocs(q);
-    const journals = snap.docs.map((d) => mapDoc(d.id, d.data()));
     // Sort in-memory to avoid needing a composite Firestore index.
-    journals.sort((a, b) => {
-      const bT = b.publishedAt ? Date.parse(b.publishedAt) : 0;
-      const aT = a.publishedAt ? Date.parse(a.publishedAt) : 0;
-      return bT - aT;
-    });
-    return journals;
+    return sortByPublished(snap.docs.map((d) => mapDoc(d.id, d.data())));
   },
   ["published-journals"],
   { tags: [CACHE_TAGS.journals], revalidate: CACHE_TTL_SECONDS },
@@ -140,6 +151,14 @@ export const getPublishedJournals = unstable_cache(
 export const getPublishedJournalById = unstable_cache(
   async (id: string): Promise<FirestoreJournal | null> => {
     console.log("[cache-miss] getPublishedJournalById", id);
+    if (postgresEnabled()) {
+      const { rows } = await getPool().query(
+        `SELECT id, data FROM journals WHERE status = 'published' AND (id = $1 OR slug = $1)
+         ORDER BY (id = $1) DESC LIMIT 1`,
+        [id],
+      );
+      return rows.length ? mapDoc(rows[0].id, rows[0].data) : null;
+    }
     const trySlug = async () => {
       const q = query(
         collection(getDb(), "journals"),

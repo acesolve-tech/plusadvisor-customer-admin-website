@@ -8,6 +8,7 @@ import {
   updateDoc,
   type Firestore,
 } from "firebase/firestore";
+import { getPool, postgresEnabled } from "./db";
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -29,6 +30,10 @@ function getDb(): Firestore {
 export async function incrementJournalView(id: string): Promise<void> {
   if (!id) return;
   try {
+    if (postgresEnabled()) {
+      await getPool().query("UPDATE journals SET views = views + 1 WHERE id = $1", [id]);
+      return;
+    }
     await updateDoc(doc(getDb(), "journals", id), {
       views: increment(1),
     });
