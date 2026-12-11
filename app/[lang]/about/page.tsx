@@ -9,7 +9,8 @@ import MindsetPlanning from "../../components/about/MindsetPlanning";
 import StarValue from "../../components/about/StarValue";
 import IntegrityCompliance from "../../components/about/IntegrityCompliance";
 import WhistleBlower from "../../components/WhistleBlower";
-import { getDictionary, hasLocale } from "../dictionaries";
+import { hasLocale } from "../dictionaries";
+import { getTrialDictionary } from "../../lib/vps-content";
 import { buildPageMetadata } from "../../lib/seo";
 
 export async function generateMetadata({
@@ -17,7 +18,7 @@ export async function generateMetadata({
 }: PageProps<"/[lang]/about">): Promise<Metadata> {
   const { lang } = await params;
   if (!hasLocale(lang)) return {};
-  const { about } = await getDictionary(lang);
+  const { about } = await getTrialDictionary(lang, "about");
   return buildPageMetadata({
     locale: lang,
     path: "/about",
@@ -31,7 +32,7 @@ export async function generateMetadata({
 export default async function About({ params }: PageProps<"/[lang]/about">) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
-  const { about, whistleBlower } = await getDictionary(lang);
+  const { about, whistleBlower } = await getTrialDictionary(lang, "about");
 
   return (
     <>
