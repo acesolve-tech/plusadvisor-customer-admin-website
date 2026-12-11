@@ -24,8 +24,10 @@ function Run($text, [scriptblock]$cmd) {
 }
 
 Step "Folder: $(Get-Location)  App: $App  Branch: $(git rev-parse --abbrev-ref HEAD)"
-$apps = (pm2 jlist | Out-String | ConvertFrom-Json) | ForEach-Object { $_.name }
-if ($apps -notcontains $App) { Fail "PM2 has no app named '$App'. Names: $($apps -join ', ')" }
+# Text match instead of ConvertFrom-Json: PowerShell 5 can't parse pm2's JSON
+# (its env block has both "username" and "USERNAME").
+$jlist = pm2 jlist | Out-String
+if ($jlist -notmatch ('"name":"' + [regex]::Escape($App) + '"')) { Fail "PM2 has no app named '$App' (see pm2 list)." }
 
 Step "Pull"
 $before = git rev-parse HEAD
