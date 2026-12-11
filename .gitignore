@@ -42,3 +42,6 @@ next-env.d.ts
 
 # local backup of old WordPress site
 /old-wordpress-backup/
+
+# Media mirrored from Firebase Storage by scripts/export-to-vps.mjs (lives on the VPS only)
+/public/media/

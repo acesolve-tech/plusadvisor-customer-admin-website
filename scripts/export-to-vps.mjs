@@ -1,9 +1,19 @@
 // Copy the site content (site-content/{en,id,zh}) from Firestore into the
 // PostgreSQL database on the VPS, for the About/Stories trial.
-// Run with: npm run export:vps
-// Needs the Firebase vars plus DATABASE_WRITER_URL (the pa_writer user) in .env.local.
-// Safe to run any time: it overwrites the three rows with the current Firestore data.
+// Images and videos used on About and Stories that live in Firebase Storage
+// are downloaded into public/media/ and their addresses rewritten to /media/...,
+// so those pages load everything from the VPS. Rebuild afterwards.
+//
+// On the VPS: node --env-file=.env.production scripts/export-to-vps.mjs
+// Locally:    npm run export:vps   (reads .env.local)
+// Needs the Firebase vars plus DATABASE_WRITER_URL (the pa_writer user).
+// Safe to run any time: it overwrites the three rows with the current Firestore
+// data and only downloads files it doesn't already have.
 
+import { createHash } from "node:crypto";
+import { copyFile, link, mkdir, rename, stat, writeFile } from "node:fs/promises";
+import { dirname, extname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { initializeApp } from "firebase/app";
 import { doc, getDoc, getFirestore, Timestamp } from "firebase/firestore";
 import pg from "pg";
@@ -28,6 +38,56 @@ if (missing.length) {
 
 const LOCALES = ["en", "id", "zh"];
 
+// Sections rendered on the About and Stories pages (WhistleBlower is on both).
+const MIRRORED_SECTIONS = ["about", "stories", "whistleBlower"];
+const MEDIA_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..", "public", "media");
+const isFirebaseStorage = (v) =>
+  typeof v === "string" && v.startsWith("https://firebasestorage.googleapis.com/");
+const exists = (path) => stat(path).then(() => true, () => false);
+
+// One file per storage object: same object (even with a new token) → same name.
+function localNameFor(url) {
+  const objectPath = decodeURIComponent(new URL(url).pathname.split("/o/")[1] ?? url);
+  const base = objectPath.split("/").pop() ?? "file";
+  const ext = extname(base).toLowerCase() || ".bin";
+  const stem = base.slice(0, base.length - extname(base).length).replace(/[^a-zA-Z0-9_-]+/g, "-").slice(0, 40);
+  const hash = createHash("sha1").update(objectPath).digest("hex").slice(0, 8);
+  return `${stem || "file"}-${hash}${ext}`;
+}
+
+// Downloads url into public/media unless it's already there; returns /media/<name>.
+async function mirror(url) {
+  const name = localNameFor(url);
+  const target = resolve(MEDIA_DIR, name);
+  if (!(await exists(target))) {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`download failed (${res.status}) for ${url}`);
+    const tmp = `${target}.part`;
+    await writeFile(tmp, Buffer.from(await res.arrayBuffer()));
+    await rename(tmp, target);
+    console.log(`  ↓ ${name}  (${((await stat(target)).size / 1048576).toFixed(1)} MB)`);
+  }
+  // The hero video player asks phones for <name>-720.mp4 next to a local .mp4.
+  // Point it at the same file until a real 720p version is made.
+  if (extname(name) === ".mp4") {
+    const mobile = target.replace(/\.mp4$/, "-720.mp4");
+    if (!(await exists(mobile))) await link(target, mobile).catch(() => copyFile(target, mobile));
+  }
+  return `/media/${name}`;
+}
+
+// Replaces every Firebase Storage address inside value with its /media/ copy.
+async function mirrorAll(value) {
+  if (isFirebaseStorage(value)) return mirror(value);
+  if (Array.isArray(value)) return Promise.all(value.map(mirrorAll));
+  if (value && typeof value === "object") {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) out[k] = await mirrorAll(v);
+    return out;
+  }
+  return value;
+}
+
 // Firestore Timestamps become ISO strings so the data fits in jsonb.
 function toPlain(value) {
   if (value instanceof Timestamp) return value.toDate().toISOString();
@@ -49,7 +109,20 @@ for (const locale of LOCALES) {
   else console.warn(`  ! site-content/${locale} not found in Firestore, skipped`);
 }
 
-await client.connect();
+// Download media before touching Postgres, so a failed download changes nothing.
+await mkdir(MEDIA_DIR, { recursive: true });
+for (const row of content) {
+  for (const section of MIRRORED_SECTIONS) {
+    if (row.data[section]) row.data[section] = await mirrorAll(row.data[section]);
+  }
+}
+
+try {
+  await client.connect();
+} catch (err) {
+  console.error("Could not connect to PostgreSQL, nothing was changed:", err.message ?? err);
+  process.exit(1);
+}
 try {
   await client.query("BEGIN");
 
@@ -73,6 +146,7 @@ try {
 
 if (!process.exitCode) {
   console.log(`  ✓ site_content: ${content.map((c) => c.locale).join(", ")}`);
+  console.log(`  ✓ About/Stories media served from ${MEDIA_DIR}`);
   console.log("\nDone. Rebuild (npm run build) to see changes on the About and Stories pages.");
 }
 process.exit(process.exitCode ?? 0);
