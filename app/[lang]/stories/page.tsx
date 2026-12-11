@@ -5,7 +5,8 @@ import OurStory from "../../components/stories/OurStory";
 import VisionMission from "../../components/stories/VisionMission";
 import OurValues from "../../components/stories/OurValues";
 import WhistleBlower from "../../components/WhistleBlower";
-import { getDictionary, hasLocale } from "../dictionaries";
+import { hasLocale } from "../dictionaries";
+import { getTrialDictionary } from "../../lib/vps-content";
 import { buildPageMetadata } from "../../lib/seo";
 
 export async function generateMetadata({
@@ -13,7 +14,7 @@ export async function generateMetadata({
 }: PageProps<"/[lang]/stories">): Promise<Metadata> {
   const { lang } = await params;
   if (!hasLocale(lang)) return {};
-  const { stories } = await getDictionary(lang);
+  const { stories } = await getTrialDictionary(lang, "stories");
   return buildPageMetadata({
     locale: lang,
     path: "/stories",
@@ -27,7 +28,7 @@ export async function generateMetadata({
 export default async function Stories({ params }: PageProps<"/[lang]/stories">) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
-  const { stories, whistleBlower } = await getDictionary(lang);
+  const { stories, whistleBlower } = await getTrialDictionary(lang, "stories");
 
   return (
     <>
