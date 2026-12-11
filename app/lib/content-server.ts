@@ -9,6 +9,7 @@ import {
 } from "firebase/firestore";
 import type { Dictionary, Locale } from "../[lang]/dictionaries";
 import { CACHE_TAGS, CACHE_TTL_SECONDS } from "./cache-tags";
+import { getPool, postgresEnabled } from "./db";
 
 export const CONTENT_COLLECTION = "site-content";
 
@@ -69,6 +70,14 @@ const getStoredContentForLocale = unstable_cache(
   async (locale: Locale): Promise<Dictionary> => {
     console.log("[cache-miss] getContentForLocale", locale);
     const fallback = await loadFallback(locale);
+    if (postgresEnabled()) {
+      // Throws on a database error, so a failed read is never cached.
+      const { rows } = await getPool().query(
+        "SELECT data FROM site_content WHERE locale = $1",
+        [locale],
+      );
+      return rows.length ? mergeWithSchema(fallback, rows[0].data) : fallback;
+    }
     try {
       const snap = await getDoc(doc(getDb(), CONTENT_COLLECTION, locale));
       if (snap.exists()) {

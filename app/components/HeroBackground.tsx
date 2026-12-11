@@ -18,8 +18,9 @@ function localVariants(path: string) {
   return { mobile: `${base}-720.mp4`, poster: `${base}-poster.webp` };
 }
 
+// Bundled videos only: uploaded ones (/uploads/...) have no 720p or poster file.
 const isLocalMp4 = (path: string) =>
-  path.startsWith("/") && /\.mp4$/i.test(path);
+  path.startsWith("/") && !path.startsWith("/uploads/") && /\.mp4$/i.test(path);
 
 const mediaClassName =
   "block w-full h-auto md:h-[calc(100vh-5rem)] xl:h-[calc(100vh-6rem)] md:object-cover";
