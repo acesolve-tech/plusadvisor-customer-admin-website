@@ -45,3 +45,6 @@ next-env.d.ts
 
 # Media mirrored from Firebase Storage by scripts/export-to-vps.mjs (lives on the VPS only)
 /public/media/
+
+# Firebase snapshots (scripts/firebase-snapshot.mjs); copy off the server, never commit
+/firebase-snapshot-*
