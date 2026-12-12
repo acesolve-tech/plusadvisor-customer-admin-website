@@ -48,3 +48,6 @@ next-env.d.ts
 
 # Firebase snapshots (scripts/firebase-snapshot.mjs); copy off the server, never commit
 /firebase-snapshot-*
+
+# Local backup working folder (scripts/backup.mjs off Windows)
+/backups-local/
