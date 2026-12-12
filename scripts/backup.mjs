@@ -17,7 +17,7 @@
 // deletes older ones of that exact name pattern. Files uploaded with --upload
 // have other names and are never deleted. Writes a log to BACKUP_DIR\backup.log.
 import { execFileSync } from "node:child_process";
-import { createSign } from "node:crypto";
+import { createSign, randomUUID } from "node:crypto";
 import { appendFileSync, cpSync, createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { Readable } from "node:stream";
@@ -51,7 +51,7 @@ async function accessToken() {
   const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
   const unsigned = `${b64({ alg: "RS256", typ: "JWT" })}.${b64({
     iss: key.client_email,
-    scope: "https://www.googleapis.com/auth/devstorage.read_write",
+    scope: "https://www.googleapis.com/auth/devstorage.full_control", // needed to add the download token
     aud: key.token_uri,
     iat: now,
     exp: now + 3600,
@@ -100,7 +100,19 @@ async function upload(token, file, name) {
   if (!res.ok) fail(`upload ${name}: ${res.status} ${await res.text()}`);
   const saved = await res.json();
   if (Number(saved.size) !== size) fail(`upload ${name}: size mismatch (${saved.size} vs ${size})`);
+  await allowConsoleDownload(token, name);
   log(`uploaded ${name} (${(size / 1048576).toFixed(1)} MB) to ${BUCKET}`);
+}
+
+// The Firebase console's Download button needs a download token on the file
+// (files uploaded through the Firebase app get one automatically).
+async function allowConsoleDownload(token, name) {
+  const res = await fetch(`${API}/${encodeURIComponent(name)}`, {
+    method: "PATCH",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ metadata: { firebaseStorageDownloadTokens: randomUUID() } }),
+  });
+  if (!res.ok) fail(`add download token to ${name}: ${res.status} ${await res.text()}`);
 }
 
 async function removeOld(token) {
@@ -134,7 +146,17 @@ function findPgDump() {
 function zipFolder(folder, zip) {
   rmSync(zip, { force: true });
   if (isWindows) {
-    const ps = `Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::CreateFromDirectory('${folder.replace(/'/g, "''")}', '${zip.replace(/'/g, "''")}')`;
+    // Built entry by entry so paths use "/" (ZipFile.CreateFromDirectory on
+    // Windows PowerShell 5 writes "\", which Macs unpack as odd file names).
+    const q = (p) => `'${p.replace(/'/g, "''")}'`;
+    const ps = [
+      "$ErrorActionPreference = 'Stop'",
+      "Add-Type -AssemblyName System.IO.Compression",
+      "Add-Type -AssemblyName System.IO.Compression.FileSystem",
+      `$src = ${q(folder)}`,
+      `$zip = [System.IO.Compression.ZipFile]::Open(${q(zip)}, [System.IO.Compression.ZipArchiveMode]::Create)`,
+      "try { Get-ChildItem -LiteralPath $src -Recurse -File | ForEach-Object { $rel = $_.FullName.Substring($src.Length).TrimStart('\\').Replace('\\', '/'); [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $_.FullName, $rel, [System.IO.Compression.CompressionLevel]::Optimal) } } finally { $zip.Dispose() }",
+    ].join("; ");
     execFileSync("powershell.exe", ["-NoProfile", "-Command", ps], { stdio: "inherit" });
   } else {
     execFileSync("zip", ["-qr", zip, "."], { cwd: folder, stdio: "inherit" });
