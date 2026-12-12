@@ -1,10 +1,9 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
-import { addDoc, collection, serverTimestamp } from "firebase/firestore";
-import nodemailer from "nodemailer";
-import { getFirebaseDb } from "../../admin/lib/firebase";
+import { getPool } from "../../lib/db";
+import { mailConfigured, sendMail } from "../../admin/server/mail";
 import {
-  CONTACT_SUBMISSIONS_COLLECTION,
-  getContactSettings,
+  DEFAULT_CONTACT_SETTINGS,
   type ContactSubmissionInput,
 } from "../../admin/lib/contact";
 
@@ -106,34 +105,23 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
   }
 
+  const submittedAt = new Date().toISOString();
   try {
-    await addDoc(collection(getFirebaseDb(), CONTACT_SUBMISSIONS_COLLECTION), {
-      ...input,
-      submittedAt: serverTimestamp(),
-    });
+    await getPool().query(
+      "INSERT INTO contact_submissions (id, data, created_at) VALUES ($1, $2, $3)",
+      [randomUUID(), { ...input, submittedAt }, submittedAt],
+    );
   } catch (err) {
-    console.error("[contact] firestore write failed", err);
+    console.error("[contact] database write failed", err);
     return NextResponse.json({ error: "Failed to save submission" }, { status: 500 });
   }
 
-  const gmailUser = process.env.GMAIL_USER;
-  const gmailAppPassword = process.env.GMAIL_APP_PASSWORD;
-  if (gmailUser && gmailAppPassword) {
+  if (mailConfigured()) {
     try {
-      const { notifyTo } = await getContactSettings();
-      const transporter = nodemailer.createTransport({
-        service: "gmail",
-        auth: { user: gmailUser, pass: gmailAppPassword },
-      });
+      const { rows } = await getPool().query("SELECT data->>'notifyTo' AS to FROM settings WHERE key = 'contact'");
+      const notifyTo = rows[0]?.to || DEFAULT_CONTACT_SETTINGS.notifyTo;
       const { subject, html, text } = renderEmail(input);
-      await transporter.sendMail({
-        from: `"Plus Advisor" <${gmailUser}>`,
-        to: notifyTo,
-        replyTo: input.email,
-        subject,
-        html,
-        text,
-      });
+      await sendMail({ to: notifyTo, replyTo: input.email, subject, html, text });
     } catch (err) {
       console.error("[contact] email send failed", err);
     }

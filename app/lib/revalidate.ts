@@ -3,10 +3,10 @@
 import { revalidateTag } from "next/cache";
 import { CACHE_TAGS, KNOWN_TAGS, type CacheTag } from "./cache-tags";
 
-// Next.js 16 requires a cacheLife profile as the second arg. "max" gives the
-// longest SWR window, so on-demand invalidation is the driving expiry signal
-// (writers call these actions; readers pick up the change on the next request).
-const PROFILE = "max" as const;
+// Called by the admin after a save. { expire: 0 } expires the data at once, so
+// the very next visit shows the change ("max" would serve the old page once
+// more and refresh it in the background).
+const PROFILE = { expire: 0 };
 
 export async function revalidateSiteContent(): Promise<void> {
   revalidateTag(CACHE_TAGS.siteContent, PROFILE);

@@ -1,18 +1,15 @@
 import {
-  addDoc,
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  onSnapshot,
-  orderBy,
-  query,
-  serverTimestamp,
-  Timestamp,
-  updateDoc,
-  type Unsubscribe,
-} from "firebase/firestore";
-import { getFirebaseDb } from "./firebase";
+  createJournalAction,
+  deleteJournalAction,
+  getJournalAction,
+  listJournalsAction,
+  updateJournalAction,
+} from "../server/data-actions";
+import { liveList } from "./live-list";
+import { unwrap } from "./result";
+import { Timestamp, toIso } from "./timestamp";
+
+export { Timestamp };
 
 export const JOURNAL_COLLECTION = "journals";
 
@@ -160,7 +157,7 @@ function mapDoc(id: string, data: Record<string, unknown>): JournalPost {
     slug: (data.slug as string) ?? "",
     author: (data.author as string) ?? "",
     status: ((data.status as JournalStatus) ?? "draft") as JournalStatus,
-    publishedAt: (data.publishedAt as Timestamp) ?? null,
+    publishedAt: Timestamp.fromIso(data.publishedAt),
     featured: Boolean(data.featured),
     coverImage: (data.coverImage as string) ?? "",
     readingTimeMinutes:
@@ -171,54 +168,52 @@ function mapDoc(id: string, data: Record<string, unknown>): JournalPost {
     seo: normalizeSeo(data.seo),
     translations: normalizeTranslations(data.translations),
     views: typeof data.views === "number" ? (data.views as number) : 0,
-    createdAt: (data.createdAt as Timestamp) ?? null,
-    updatedAt: (data.updatedAt as Timestamp) ?? null,
+    createdAt: Timestamp.fromIso(data.createdAt),
+    updatedAt: Timestamp.fromIso(data.updatedAt),
   };
 }
 
+/** The form's draft as plain JSON for the server (dates as ISO strings). */
+function serialize(patch: Partial<JournalDraft>): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...patch };
+  if ("publishedAt" in patch) out.publishedAt = toIso(patch.publishedAt);
+  return out;
+}
+
+const journals = liveList(async () =>
+  unwrap(await listJournalsAction()).map((r) => mapDoc(r.id, r.data)),
+);
+
 export async function getJournal(id: string): Promise<JournalPost | null> {
-  const snap = await getDoc(doc(getFirebaseDb(), JOURNAL_COLLECTION, id));
-  if (!snap.exists()) return null;
-  return mapDoc(snap.id, snap.data());
+  const row = unwrap(await getJournalAction(id));
+  return row ? mapDoc(row.id, row.data) : null;
 }
 
 export async function createJournal(draft: JournalDraft): Promise<string> {
-  const ref = await addDoc(collection(getFirebaseDb(), JOURNAL_COLLECTION), {
-    ...draft,
-    views: 0,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  });
-  return ref.id;
+  const id = unwrap(await createJournalAction(serialize(draft)));
+  void journals.refresh();
+  return id;
 }
 
 export async function updateJournal(
   id: string,
   patch: Partial<JournalDraft>,
 ): Promise<void> {
-  await updateDoc(doc(getFirebaseDb(), JOURNAL_COLLECTION, id), {
-    ...patch,
-    updatedAt: serverTimestamp(),
-  });
+  unwrap(await updateJournalAction(id, serialize(patch)));
+  void journals.refresh();
 }
 
 export async function deleteJournal(id: string): Promise<void> {
-  await deleteDoc(doc(getFirebaseDb(), JOURNAL_COLLECTION, id));
+  unwrap(await deleteJournalAction(id));
+  void journals.refresh();
 }
 
+/** Newest-edited first. Refreshes after changes made in this tab. */
 export function subscribeToJournals(
   onChange: (posts: JournalPost[]) => void,
   onError: (err: Error) => void,
-): Unsubscribe {
-  const q = query(
-    collection(getFirebaseDb(), JOURNAL_COLLECTION),
-    orderBy("updatedAt", "desc"),
-  );
-  return onSnapshot(
-    q,
-    (snap) => onChange(snap.docs.map((d) => mapDoc(d.id, d.data()))),
-    onError,
-  );
+): () => void {
+  return journals.subscribe(onChange, onError);
 }
 
 export function toDateInputValue(ts: Timestamp | null): string {
