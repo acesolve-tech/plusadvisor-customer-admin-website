@@ -1,24 +1,15 @@
-import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
-import { getFirebaseStorageInstance } from "./firebase";
+import { deleteUploadAction } from "../server/upload-actions";
+import { unwrap } from "./result";
+
+// Files are saved on this site's server (UPLOADS_DIR) and served at /uploads/.
 
 const WEBP_QUALITY = 0.85;
 const MAX_DIMENSION = 3840;
-// Every upload gets a unique, timestamped path, so its content never changes:
-// let browsers and CDNs cache it for a year instead of Firebase's default
-// "private, max-age=0" (which forces a re-check on every visit).
-const CACHE_CONTROL = "public, max-age=31536000, immutable";
 const SKIP_CONVERSION_TYPES = new Set([
   "image/webp",
   "image/gif", // preserve animation
   "image/svg+xml", // vector
 ]);
-
-function sanitize(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9.\-_]/g, "-")
-    .replace(/-+/g, "-");
-}
 
 function stripExtension(name: string): string {
   const idx = name.lastIndexOf(".");
@@ -73,62 +64,53 @@ async function convertToWebP(file: File): Promise<File> {
   return new File([blob], `${baseName}.webp`, { type: "image/webp" });
 }
 
-export async function uploadImage(
-  file: File,
-  folder: string,
-): Promise<string> {
+export type PdfUpload = { url: string; path: string };
+
+async function uploadFile(file: File, folder: string): Promise<PdfUpload> {
+  const qs = new URLSearchParams({ folder, name: file.name });
+  let res: Response;
+  try {
+    res = await fetch(`/api/admin/upload?${qs}`, {
+      method: "POST",
+      headers: { "Content-Type": file.type || "application/octet-stream" },
+      body: file,
+    });
+  } catch {
+    throw new Error("Upload failed: couldn't reach the server. Check your connection.");
+  }
+  const data = (await res.json().catch(() => null)) as (PdfUpload & { error?: string }) | null;
+  if (!res.ok || !data?.url) {
+    if (res.status === 413 && !data) throw new Error("This file is too large to upload (max 100 MB).");
+    throw new Error(data?.error ?? `Upload failed (${res.status}).`);
+  }
+  return { url: data.url, path: data.path };
+}
+
+export async function uploadImage(file: File, folder: string): Promise<string> {
   if (!file.type.startsWith("image/")) {
     throw new Error("File must be an image.");
   }
-  const converted = await convertToWebP(file);
-  const path = `${folder}/${Date.now()}-${sanitize(converted.name)}`;
-  const storageRef = ref(getFirebaseStorageInstance(), path);
-  await uploadBytes(storageRef, converted, { contentType: converted.type, cacheControl: CACHE_CONTROL });
-  return getDownloadURL(storageRef);
+  return (await uploadFile(await convertToWebP(file), folder)).url;
 }
 
-export type PdfUpload = { url: string; path: string };
-
-export async function uploadPdf(
-  file: File,
-  folder: string,
-): Promise<PdfUpload> {
+export async function uploadPdf(file: File, folder: string): Promise<PdfUpload> {
   if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
     throw new Error("File must be a PDF.");
   }
-  const path = `${folder}/${Date.now()}-${sanitize(file.name)}`;
-  const storageRef = ref(getFirebaseStorageInstance(), path);
-  await uploadBytes(storageRef, file, { contentType: "application/pdf", cacheControl: CACHE_CONTROL });
-  const url = await getDownloadURL(storageRef);
-  return { url, path };
+  return uploadFile(file, folder);
 }
 
 export async function deleteStorageObject(path: string): Promise<void> {
   if (!path) return;
-  const { deleteObject } = await import("firebase/storage");
-  const storageRef = ref(getFirebaseStorageInstance(), path);
-  await deleteObject(storageRef);
+  unwrap(await deleteUploadAction(path));
 }
 
-const VIDEO_MIME_PREFIX = "video/";
-
 /**
- * Upload any image or video the admin picks. Images are routed through
- * uploadImage() so they get the same WebP conversion the other forms
- * use; videos are uploaded raw (browser transcoding isn't practical).
+ * Upload any image or video the admin picks. Images get the same WebP
+ * conversion the other forms use; videos are uploaded as they are.
  */
-export async function uploadMedia(
-  file: File,
-  folder: string,
-): Promise<string> {
-  if (file.type.startsWith("image/")) {
-    return uploadImage(file, folder);
-  }
-  if (file.type.startsWith(VIDEO_MIME_PREFIX)) {
-    const path = `${folder}/${Date.now()}-${sanitize(file.name)}`;
-    const storageRef = ref(getFirebaseStorageInstance(), path);
-    await uploadBytes(storageRef, file, { contentType: file.type, cacheControl: CACHE_CONTROL });
-    return getDownloadURL(storageRef);
-  }
+export async function uploadMedia(file: File, folder: string): Promise<string> {
+  if (file.type.startsWith("image/")) return uploadImage(file, folder);
+  if (file.type.startsWith("video/")) return (await uploadFile(file, folder)).url;
   throw new Error("File must be an image or video.");
 }

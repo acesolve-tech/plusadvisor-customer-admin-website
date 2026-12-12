@@ -281,7 +281,7 @@ export default function MarketUpdateForm({ mode, initial, onSubmit }: Props) {
             value={draft.pdfUrl}
             onChange={(v) => update("pdfUrl", v)}
             placeholder="https://… or upload a file"
-            type="url"
+            type="text"
           />
           <button
             type="button"

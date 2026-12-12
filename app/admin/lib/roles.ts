@@ -1,5 +1,5 @@
-// Admin roles and what each one may access. Keep in sync with firestore.rules
-// and storage.rules, which enforce the same permissions server-side.
+// Admin roles and what each one may access. The server checks the same rules
+// in every admin action (app/admin/server/session.ts requireSection).
 
 export const ROLES = [
   "super_admin",

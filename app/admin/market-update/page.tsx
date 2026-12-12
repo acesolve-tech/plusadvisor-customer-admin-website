@@ -310,7 +310,8 @@ function InlineAddEntry({
           </label>
           <div className="flex gap-2">
             <input
-              type="url"
+              type="text"
+              inputMode="url"
               value={pdfUrl}
               onChange={(e) => setPdfUrl(e.target.value)}
               placeholder="https://… or upload a file"

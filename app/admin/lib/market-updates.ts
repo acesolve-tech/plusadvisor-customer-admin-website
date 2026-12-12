@@ -1,20 +1,16 @@
 import {
-  addDoc,
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  onSnapshot,
-  orderBy,
-  query,
-  serverTimestamp,
-  setDoc,
-  Timestamp,
-  updateDoc,
-  writeBatch,
-  type Unsubscribe,
-} from "firebase/firestore";
-import { getFirebaseDb } from "./firebase";
+  createMarketAction,
+  deleteMarketAction,
+  getMarketAction,
+  getSettingsAction,
+  listMarketAction,
+  reorderMarketAction,
+  saveSettingsAction,
+  updateMarketAction,
+} from "../server/data-actions";
+import { liveList } from "./live-list";
+import { unwrap } from "./result";
+import { Timestamp } from "./timestamp";
 
 export const MARKET_UPDATE_COLLECTION = "market-updates";
 export const MARKET_SETTINGS_DOC = "settings/market";
@@ -134,75 +130,60 @@ function mapDoc(id: string, data: Record<string, unknown>): MarketUpdateEntry {
     pdfUrl: (data.pdfUrl as string) ?? "",
     pdfPath: (data.pdfPath as string) ?? "",
     order: typeof data.order === "number" ? (data.order as number) : 0,
-    createdAt: (data.createdAt as Timestamp) ?? null,
-    updatedAt: (data.updatedAt as Timestamp) ?? null,
+    createdAt: Timestamp.fromIso(data.createdAt),
+    updatedAt: Timestamp.fromIso(data.updatedAt),
   };
 }
+
+const entries = liveList(async () =>
+  unwrap(await listMarketAction()).map((r) => mapDoc(r.id, r.data)),
+);
+
+// Drafts hold no dates, so they go to the server as they are.
+type Plain = Record<string, unknown>;
 
 export async function getMarketEntry(
   id: string,
 ): Promise<MarketUpdateEntry | null> {
-  const snap = await getDoc(doc(getFirebaseDb(), MARKET_UPDATE_COLLECTION, id));
-  if (!snap.exists()) return null;
-  return mapDoc(snap.id, snap.data());
+  const row = unwrap(await getMarketAction(id));
+  return row ? mapDoc(row.id, row.data) : null;
 }
 
 export async function createMarketEntry(
   draft: MarketUpdateDraft,
 ): Promise<string> {
-  const ref = await addDoc(
-    collection(getFirebaseDb(), MARKET_UPDATE_COLLECTION),
-    {
-      ...draft,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    },
-  );
-  return ref.id;
+  const id = unwrap(await createMarketAction(draft as unknown as Plain));
+  void entries.refresh();
+  return id;
 }
 
 export async function updateMarketEntry(
   id: string,
   patch: Partial<MarketUpdateDraft>,
 ): Promise<void> {
-  await updateDoc(doc(getFirebaseDb(), MARKET_UPDATE_COLLECTION, id), {
-    ...patch,
-    updatedAt: serverTimestamp(),
-  });
+  unwrap(await updateMarketAction(id, patch as unknown as Plain));
+  void entries.refresh();
 }
 
 export async function deleteMarketEntry(id: string): Promise<void> {
-  await deleteDoc(doc(getFirebaseDb(), MARKET_UPDATE_COLLECTION, id));
+  unwrap(await deleteMarketAction(id));
+  void entries.refresh();
 }
 
 export async function reorderMarketEntries(
   updates: { id: string; order: number }[],
 ): Promise<void> {
   if (updates.length === 0) return;
-  const db = getFirebaseDb();
-  const batch = writeBatch(db);
-  for (const u of updates) {
-    batch.update(doc(db, MARKET_UPDATE_COLLECTION, u.id), {
-      order: u.order,
-      updatedAt: serverTimestamp(),
-    });
-  }
-  await batch.commit();
+  unwrap(await reorderMarketAction(updates));
+  void entries.refresh();
 }
 
+/** Sorted by order. Refreshes after changes made in this tab. */
 export function subscribeToMarketEntries(
   onChange: (entries: MarketUpdateEntry[]) => void,
   onError: (err: Error) => void,
-): Unsubscribe {
-  const q = query(
-    collection(getFirebaseDb(), MARKET_UPDATE_COLLECTION),
-    orderBy("order", "asc"),
-  );
-  return onSnapshot(
-    q,
-    (snap) => onChange(snap.docs.map((d) => mapDoc(d.id, d.data()))),
-    onError,
-  );
+): () => void {
+  return entries.subscribe(onChange, onError);
 }
 
 export type MarketSettings = {
@@ -213,15 +194,11 @@ export const DEFAULT_MARKET_SETTINGS: MarketSettings = {
   reportYear: String(new Date().getFullYear()),
 };
 
-const [settingsCol, settingsId] = MARKET_SETTINGS_DOC.split("/");
-
 export async function getMarketSettings(): Promise<MarketSettings> {
-  const snap = await getDoc(doc(getFirebaseDb(), settingsCol, settingsId));
-  if (!snap.exists()) return DEFAULT_MARKET_SETTINGS;
-  const data = snap.data();
+  const data = unwrap(await getSettingsAction("market"));
   return {
     reportYear:
-      typeof data.reportYear === "string" && data.reportYear
+      typeof data?.reportYear === "string" && data.reportYear
         ? data.reportYear
         : DEFAULT_MARKET_SETTINGS.reportYear,
   };
@@ -230,9 +207,5 @@ export async function getMarketSettings(): Promise<MarketSettings> {
 export async function saveMarketSettings(
   patch: Partial<MarketSettings>,
 ): Promise<void> {
-  await setDoc(
-    doc(getFirebaseDb(), settingsCol, settingsId),
-    { ...patch, updatedAt: serverTimestamp() },
-    { merge: true },
-  );
+  unwrap(await saveSettingsAction("market", patch));
 }

@@ -7,6 +7,11 @@ import legacySlugs from "./app/lib/legacy-slugs.json";
 const LEGACY_LOCALE = "id";
 
 const nextConfig: NextConfig = {
+  experimental: {
+    // Admin saves (site content, articles) go through server actions. They're
+    // well under 1 MB today; this leaves room for long articles.
+    serverActions: { bodySizeLimit: "5mb" },
+  },
   async redirects() {
     const renamed = Object.entries(legacySlugs).flatMap(([from, to]) => [
       { source: `/blog/${from}`, destination: `/${LEGACY_LOCALE}/journals/${to}`, permanent: true },
@@ -42,10 +47,6 @@ const nextConfig: NextConfig = {
       {
         protocol: "https",
         hostname: "lh7-rt.googleusercontent.com",
-      },
-      {
-        protocol: "https",
-        hostname: "firebasestorage.googleapis.com",
       },
     ],
   },

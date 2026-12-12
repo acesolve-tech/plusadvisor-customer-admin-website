@@ -1,17 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "../components/AuthProvider";
 import { useToast } from "../components/ToastProvider";
 import {
   createAccount,
+  getAccounts,
   isProtectedWhitelistEmail,
   isValidEmail,
   removeFromWhitelist,
   sendPasswordSetupEmail,
-  subscribeToWhitelist,
   updateRole,
   whitelistDocId,
+  type SetupLinkResult,
   type WhitelistEntry,
 } from "../lib/whitelist";
 import {
@@ -47,6 +48,7 @@ export default function UsersPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [shared, setShared] = useState<(SetupLinkResult & { email: string }) | null>(null);
 
   const myId = whitelistDocId(user?.email ?? "");
   // The owner account is hidden from every list, including its own. It stays
@@ -54,15 +56,25 @@ export default function UsersPage() {
   const visibleEntries =
     entries?.filter((e) => !isProtectedWhitelistEmail(e.email)) ?? null;
 
-  useEffect(() => {
-    return subscribeToWhitelist(
-      (rows) => {
-        setEntries(rows);
-        setError(null);
-      },
-      (err) => setError(err.message),
-    );
+  const reload = useCallback(async () => {
+    try {
+      setEntries(await getAccounts());
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load accounts.");
+    }
   }, []);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- loads once on open
+    void reload();
+  }, [reload]);
+
+  const showLink = (email: string, result: SetupLinkResult) => {
+    setShared({ email, ...result });
+    if (result.emailed) toast.success(`Password link emailed to ${email}.`);
+    else toast.success(`Link created for ${email}. Email isn't available, so copy the link below and send it to them.`);
+  };
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -74,11 +86,10 @@ export default function UsersPage() {
     setAdding(true);
     try {
       const email = whitelistDocId(newEmail);
-      const { accountCreated } = await createAccount(email, newRole);
+      const result = await createAccount(email, newRole);
       setNewEmail("");
-      toast.success(accountCreated
-          ? `Account created for ${email}. A password setup email has been sent.`
-          : `${email} already had a login, so access was granted and a password setup email was sent.`);
+      showLink(email, result);
+      await reload();
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Failed to create the account.");
     } finally {
@@ -91,6 +102,7 @@ export default function UsersPage() {
     setBusyId(entry.id);
     try {
       await updateRole(entry.email, role);
+      await reload();
       toast.success(`${entry.email} is now ${ROLE_LABELS[role]}.`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to change the role.");
@@ -102,8 +114,7 @@ export default function UsersPage() {
   const handleResend = async (entry: WhitelistEntry) => {
     setBusyId(entry.id);
     try {
-      await sendPasswordSetupEmail(entry.email);
-      toast.success(`Password email sent to ${entry.email}.`);
+      showLink(entry.email, await sendPasswordSetupEmail(entry.email));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to send the email.");
     } finally {
@@ -119,6 +130,7 @@ export default function UsersPage() {
     setBusyId(entry.id);
     try {
       await removeFromWhitelist(entry.email);
+      await reload();
       toast.success(`Access removed for ${entry.email}.`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to remove access.");
@@ -194,6 +206,28 @@ export default function UsersPage() {
         {formError && <p className="text-xs text-red-600">{formError}</p>}
       </form>
 
+      {shared && (
+        <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm">
+          <p className="text-amber-900">
+            {shared.emailed
+              ? `Emailed to ${shared.email}. You can also send them this link yourself.`
+              : `Send this link to ${shared.email} (email isn't available on this server).`}{" "}
+            It works once and lets them choose their own password.
+          </p>
+          <div className="flex gap-2">
+            <input readOnly value={shared.link} onFocus={(e) => e.currentTarget.select()}
+              className="min-w-0 flex-1 rounded-md border border-amber-300 bg-white px-2 py-1.5 font-mono text-xs" />
+            <button type="button" className={smallButtonClass}
+              onClick={() => void navigator.clipboard.writeText(shared.link).then(() => toast.success("Link copied."))}>
+              Copy
+            </button>
+            <button type="button" className={smallButtonClass} onClick={() => setShared(null)}>
+              Close
+            </button>
+          </div>
+        </div>
+      )}
+
       {error && (
         <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
@@ -242,6 +276,11 @@ export default function UsersPage() {
                         You
                       </span>
                     )}
+                    {!entry.hasPassword && (
+                      <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-amber-800">
+                        No password yet
+                      </span>
+                    )}
                   </td>
                   <td className="px-4 py-3">
                     <select
@@ -269,7 +308,7 @@ export default function UsersPage() {
                         title="Send this user a link to set a new password"
                         className={smallButtonClass}
                       >
-                        Send password email
+                        Password link
                       </button>
                       <button
                         type="button"

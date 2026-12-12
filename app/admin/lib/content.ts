@@ -1,11 +1,5 @@
-import {
-  doc,
-  getDoc,
-  onSnapshot,
-  setDoc,
-  type Unsubscribe,
-} from "firebase/firestore";
-import { getFirebaseDb } from "./firebase";
+import { loadContentAction, saveContentAction } from "../server/data-actions";
+import { unwrap } from "./result";
 
 export const CONTENT_COLLECTION = "site-content";
 export const LOCALES = ["en", "id", "zh"] as const;
@@ -23,28 +17,14 @@ export type ContentByLocale = Record<Locale, ContentTree>;
 export async function loadContent(
   locale: Locale,
 ): Promise<ContentTree | null> {
-  const snap = await getDoc(doc(getFirebaseDb(), CONTENT_COLLECTION, locale));
-  return snap.exists() ? (snap.data() as ContentTree) : null;
+  return unwrap(await loadContentAction(locale));
 }
 
 export async function saveContent(
   locale: Locale,
   tree: ContentTree,
 ): Promise<void> {
-  await setDoc(doc(getFirebaseDb(), CONTENT_COLLECTION, locale), tree);
-}
-
-export function subscribeContent(
-  locale: Locale,
-  onChange: (tree: ContentTree | null) => void,
-  onError: (err: Error) => void,
-): Unsubscribe {
-  return onSnapshot(
-    doc(getFirebaseDb(), CONTENT_COLLECTION, locale),
-    (snap) =>
-      onChange(snap.exists() ? (snap.data() as ContentTree) : null),
-    onError,
-  );
+  unwrap(await saveContentAction(locale, tree));
 }
 
 /** Walk `obj` and return the value at `path` (dot / bracket notation). */
@@ -90,7 +70,7 @@ export function cloneDeep<T>(value: T): T {
 
 /**
  * Deep-merge `override` onto `base`. `base` acts as the schema
- * (bundled JSON), `override` is the Firestore doc. The merge is
+ * (bundled JSON), `override` is the saved document. The merge is
  * **schema-strict**: only keys present in the base survive, so
  * removing a field from the JSON also hides it from the editor and
  * drops it on the next save. Missing keys in the override fall back to
