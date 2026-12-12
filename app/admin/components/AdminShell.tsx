@@ -3,6 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { syncAvailable } from "../server/sync-actions";
 import { PUBLIC_ADMIN_PATHS, useAuth } from "./AuthProvider";
 import {
   ROLE_LABELS,
@@ -19,11 +21,24 @@ const NAV_ITEMS: { section: AdminSection; label: string; exact?: boolean }[] = [
   { section: "market-update", label: "Market Update" },
   { section: "contact", label: "Contact Us" },
   { section: "users", label: "Users & Roles" },
+  { section: "sync", label: "Sync from Production" },
 ];
 
 export default function AdminShell({ children }: { children: React.ReactNode }) {
   const { user, role, loading, signOut } = useAuth();
   const pathname = usePathname();
+  // "Sync from Production" only exists on staging (the server decides).
+  const [canSync, setCanSync] = useState(false);
+  useEffect(() => {
+    if (role !== "super_admin") return;
+    let cancelled = false;
+    syncAvailable()
+      .then((ok) => !cancelled && setCanSync(ok))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [role]);
 
   if (PUBLIC_ADMIN_PATHS.includes(pathname)) {
     return <>{children}</>;
@@ -62,7 +77,9 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
           />
         </Link>
         <nav className="flex flex-col gap-1 p-3">
-          {NAV_ITEMS.filter((item) => canAccessSection(role, item.section)).map((item) => {
+          {NAV_ITEMS.filter(
+            (item) => canAccessSection(role, item.section) && (item.section !== "sync" || canSync),
+          ).map((item) => {
             const href = SECTION_PATHS[item.section];
             const active = item.exact
               ? pathname === href
