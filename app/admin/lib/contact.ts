@@ -1,17 +1,12 @@
 import {
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  onSnapshot,
-  orderBy,
-  query,
-  serverTimestamp,
-  setDoc,
-  type Timestamp,
-  type Unsubscribe,
-} from "firebase/firestore";
-import { getFirebaseDb } from "./firebase";
+  deleteContactAction,
+  getSettingsAction,
+  listContactAction,
+  saveSettingsAction,
+} from "../server/data-actions";
+import { liveList } from "./live-list";
+import { unwrap } from "./result";
+import { Timestamp } from "./timestamp";
 
 export const CONTACT_SUBMISSIONS_COLLECTION = "contact-submissions";
 export const CONTACT_SETTINGS_DOC = "settings/contact";
@@ -24,15 +19,11 @@ export const DEFAULT_CONTACT_SETTINGS: ContactSettings = {
   notifyTo: "info@plusadvisor.co.id",
 };
 
-const [settingsCol, settingsId] = CONTACT_SETTINGS_DOC.split("/");
-
 export async function getContactSettings(): Promise<ContactSettings> {
-  const snap = await getDoc(doc(getFirebaseDb(), settingsCol, settingsId));
-  if (!snap.exists()) return DEFAULT_CONTACT_SETTINGS;
-  const data = snap.data();
+  const data = unwrap(await getSettingsAction("contact"));
   return {
     notifyTo:
-      typeof data.notifyTo === "string" && data.notifyTo
+      typeof data?.notifyTo === "string" && data.notifyTo
         ? data.notifyTo
         : DEFAULT_CONTACT_SETTINGS.notifyTo,
   };
@@ -41,11 +32,7 @@ export async function getContactSettings(): Promise<ContactSettings> {
 export async function saveContactSettings(
   patch: Partial<ContactSettings>,
 ): Promise<void> {
-  await setDoc(
-    doc(getFirebaseDb(), settingsCol, settingsId),
-    { ...patch, updatedAt: serverTimestamp() },
-    { merge: true },
-  );
+  unwrap(await saveSettingsAction("contact", patch));
 }
 
 export type ContactSubmissionInput = {
@@ -86,44 +73,40 @@ export async function submitContactForm(
   }
 }
 
+const submissions = liveList(async () =>
+  unwrap(await listContactAction()).map(({ id, data }) => {
+    const d = data as Partial<Record<keyof ContactSubmissionInput, unknown>> & { submittedAt?: unknown };
+    const str = (v: unknown) => (typeof v === "string" ? v : "");
+    return {
+      id,
+      firstName: str(d.firstName),
+      lastName: str(d.lastName),
+      name: str(d.name),
+      email: str(d.email),
+      phoneCountryCode: str(d.phoneCountryCode),
+      phoneNumber: str(d.phoneNumber),
+      phone: str(d.phone),
+      contactMethod: str(d.contactMethod),
+      residences: str(d.residences),
+      assets: str(d.assets),
+      message: str(d.message),
+      readyForAdvisor: Boolean(d.readyForAdvisor),
+      preferConversation: Boolean(d.preferConversation),
+      locale: str(d.locale),
+      submittedAt: Timestamp.fromIso(d.submittedAt),
+    } satisfies ContactSubmission;
+  }),
+);
+
+/** Newest first. Refreshes after changes made in this tab. */
 export function subscribeToContactSubmissions(
   onChange: (rows: ContactSubmission[]) => void,
   onError: (err: Error) => void,
-): Unsubscribe {
-  const q = query(
-    collection(getFirebaseDb(), CONTACT_SUBMISSIONS_COLLECTION),
-    orderBy("submittedAt", "desc"),
-  );
-  return onSnapshot(
-    q,
-    (snap) => {
-      const rows = snap.docs.map((d) => {
-        const data = d.data() as Partial<ContactSubmission>;
-        return {
-          id: d.id,
-          firstName: data.firstName ?? "",
-          lastName: data.lastName ?? "",
-          name: data.name ?? "",
-          email: data.email ?? "",
-          phoneCountryCode: data.phoneCountryCode ?? "",
-          phoneNumber: data.phoneNumber ?? "",
-          phone: data.phone ?? "",
-          contactMethod: data.contactMethod ?? "",
-          residences: data.residences ?? "",
-          assets: data.assets ?? "",
-          message: data.message ?? "",
-          readyForAdvisor: Boolean(data.readyForAdvisor),
-          preferConversation: Boolean(data.preferConversation),
-          locale: data.locale ?? "",
-          submittedAt: (data.submittedAt as Timestamp | undefined) ?? null,
-        } satisfies ContactSubmission;
-      });
-      onChange(rows);
-    },
-    onError,
-  );
+): () => void {
+  return submissions.subscribe(onChange, onError);
 }
 
 export async function deleteContactSubmission(id: string): Promise<void> {
-  await deleteDoc(doc(getFirebaseDb(), CONTACT_SUBMISSIONS_COLLECTION, id));
+  unwrap(await deleteContactAction(id));
+  void submissions.refresh();
 }

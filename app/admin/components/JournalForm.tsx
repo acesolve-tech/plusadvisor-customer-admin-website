@@ -600,7 +600,7 @@ export default function JournalForm({ mode, initial, onSubmit }: Props) {
             value={draft.coverImage}
             onChange={(v) => updateShared("coverImage", v)}
             placeholder="https://… or upload a file"
-            type="url"
+            type="text"
           />
           <button
             type="button"
