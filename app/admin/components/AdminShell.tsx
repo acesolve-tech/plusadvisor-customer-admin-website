@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useAuth } from "./AuthProvider";
+import { PUBLIC_ADMIN_PATHS, useAuth } from "./AuthProvider";
 import {
   ROLE_LABELS,
   SECTION_PATHS,
@@ -25,7 +25,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const { user, role, loading, signOut } = useAuth();
   const pathname = usePathname();
 
-  if (pathname === "/admin/login") {
+  if (PUBLIC_ADMIN_PATHS.includes(pathname)) {
     return <>{children}</>;
   }
 

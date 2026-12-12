@@ -10,25 +10,25 @@ import {
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  onAuthStateChanged,
-  signInWithEmailAndPassword,
-  signOut as fbSignOut,
-  type User,
-} from "firebase/auth";
-import { getFirebaseAuth } from "../lib/firebase";
-import {
-  authErrorMessage,
-  getRoleForEmail,
-  sendPasswordSetupEmail,
-} from "../lib/whitelist";
+  getMe,
+  requestPasswordReset,
+  signIn as signInAction,
+  signOut as signOutAction,
+  type Me,
+} from "../server/auth-actions";
+import { unwrap } from "../lib/result";
 import { canAccessPath, homePathForRole, type Role } from "../lib/roles";
 
+export type AdminUser = { email: string; displayName: string | null };
+
 type AuthState = {
-  user: User | null;
+  user: AdminUser | null;
   role: Role | null;
   loading: boolean;
   authError: string | null;
   signIn: (email: string, password: string) => Promise<void>;
+  /** Call after signing in another way (e.g. a password link). */
+  setSignedIn: (me: Me) => void;
   sendPasswordReset: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
 };
@@ -42,89 +42,76 @@ export function useAuth(): AuthState {
 }
 
 const LOGIN_PATH = "/admin/login";
+// Pages anyone can open without signing in.
+export const PUBLIC_ADMIN_PATHS = [LOGIN_PATH, "/admin/reset"];
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [role, setRole] = useState<Role | null>(null);
+  const [me, setMe] = useState<Me | null>(null);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
   const router = useRouter();
   const pathname = usePathname();
 
   useEffect(() => {
-    const auth = getFirebaseAuth();
-    return onAuthStateChanged(auth, async (u) => {
-      if (!u) {
-        setUser(null);
-        setRole(null);
-        setLoading(false);
-        return;
-      }
-
-      const email = u.email ?? "";
-      try {
-        const r = await getRoleForEmail(email);
-        if (!r) {
-          await fbSignOut(auth);
-          setUser(null);
-          setRole(null);
-          setAuthError(
-            `${email || "This account"} is not authorized to access the admin.`,
-          );
-        } else {
-          setUser(u);
-          setRole(r);
-          setAuthError(null);
-        }
-      } catch (e) {
-        await fbSignOut(auth);
-        setUser(null);
-        setRole(null);
-        setAuthError(
-          e instanceof Error
-            ? `Access check failed: ${e.message}`
-            : "Access check failed.",
-        );
-      } finally {
-        setLoading(false);
-      }
-    });
+    let cancelled = false;
+    getMe()
+      .then((res) => {
+        if (cancelled) return;
+        if (res.ok) setMe(res.data);
+        else setAuthError(res.error);
+      })
+      .catch(() => !cancelled && setAuthError("Couldn't reach the server. Check your connection."))
+      .finally(() => !cancelled && setLoading(false));
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Route guard: send signed-out users to login, and keep each role inside
   // the pages it's allowed to see.
   useEffect(() => {
     if (loading) return;
-    const onLoginPage = pathname === LOGIN_PATH;
-    if (!user || !role) {
-      if (!onLoginPage) router.replace(LOGIN_PATH);
+    const onPublicPage = PUBLIC_ADMIN_PATHS.includes(pathname);
+    if (!me) {
+      if (!onPublicPage) router.replace(LOGIN_PATH);
       return;
     }
-    if (onLoginPage || !canAccessPath(role, pathname)) {
-      router.replace(homePathForRole(role));
+    if (pathname === LOGIN_PATH || (!onPublicPage && !canAccessPath(me.role, pathname))) {
+      router.replace(homePathForRole(me.role));
     }
-  }, [user, role, loading, pathname, router]);
+  }, [me, loading, pathname, router]);
 
   const signIn = useCallback(async (email: string, password: string) => {
     setAuthError(null);
-    try {
-      await signInWithEmailAndPassword(getFirebaseAuth(), email.trim(), password);
-    } catch (err) {
-      throw new Error(authErrorMessage(err, "Sign-in failed."));
-    }
+    setMe(unwrap(await signInAction(email.trim(), password)));
+  }, []);
+
+  const setSignedIn = useCallback((next: Me) => {
+    setAuthError(null);
+    setMe(next);
   }, []);
 
   const sendPasswordReset = useCallback(async (email: string) => {
-    await sendPasswordSetupEmail(email);
+    unwrap(await requestPasswordReset(email));
   }, []);
 
   const signOut = useCallback(async () => {
-    await fbSignOut(getFirebaseAuth());
+    await signOutAction();
+    setMe(null);
   }, []);
 
   const value = useMemo<AuthState>(
-    () => ({ user, role, loading, authError, signIn, sendPasswordReset, signOut }),
-    [user, role, loading, authError, signIn, sendPasswordReset, signOut],
+    () => ({
+      user: me ? { email: me.email, displayName: null } : null,
+      role: me?.role ?? null,
+      loading,
+      authError,
+      signIn,
+      setSignedIn,
+      sendPasswordReset,
+      signOut,
+    }),
+    [me, loading, authError, signIn, setSignedIn, sendPasswordReset, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

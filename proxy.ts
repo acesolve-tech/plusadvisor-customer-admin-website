@@ -29,12 +29,19 @@ function isAdminHost(host: string): boolean {
   return hostname === "admin.localhost" || hostname.startsWith("admin.");
 }
 
+function isStagingHost(host: string): boolean {
+  return (host.split(":")[0]?.toLowerCase() ?? "").startsWith("old.");
+}
+
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const host = request.headers.get("host") ?? "";
 
   // API routes bypass locale rewriting entirely.
   if (pathname.startsWith("/api/")) return;
+
+  // Staging (old.) has no admin. subdomain, so its admin lives at /admin.
+  if (isStagingHost(host) && (pathname === "/admin" || pathname.startsWith("/admin/"))) return;
 
   if (isAdminHost(host)) {
     if (pathname.startsWith("/admin")) return;
