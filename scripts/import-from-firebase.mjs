@@ -14,6 +14,11 @@
 // Run:  $env:SNAPSHOT_EMAIL = "..."; $env:SNAPSHOT_PASSWORD = "..."
 //       node --env-file=.env.production scripts/import-from-firebase.mjs
 // Needs the Firebase vars, DATABASE_WRITER_URL and UPLOADS_DIR.
+//
+// SAFETY: once a site is live on PostgreSQL, its database holds the real,
+// newer data. So the script refuses to run when the database already has
+// journals, market updates or contact submissions. Only add --replace if you
+// really mean to throw that data away and go back to Firebase's copy.
 
 import { mkdir, rename, stat, writeFile } from "node:fs/promises";
 import { dirname, resolve, sep } from "node:path";
@@ -40,6 +45,26 @@ if (missing.length) {
   process.exit(1);
 }
 const UPLOADS_DIR = resolve(process.env.UPLOADS_DIR);
+
+{
+  const check = new pg.Client({ connectionString: process.env.DATABASE_WRITER_URL });
+  await check.connect();
+  const { rows } = await check.query(
+    `SELECT (SELECT count(*) FROM journals)::int AS journals,
+            (SELECT count(*) FROM market_updates)::int AS market,
+            (SELECT count(*) FROM contact_submissions)::int AS contact`,
+  );
+  await check.end();
+  const { journals, market, contact } = rows[0];
+  if ((journals || market || contact) && !process.argv.includes("--replace")) {
+    console.error(
+      `STOPPED: this database already has data (${journals} journals, ${market} market updates, ${contact} contact submissions).\n` +
+        "Importing would REPLACE it with Firebase's older copy, so nothing was changed.\n" +
+        "Only if you really want that, run again with --replace.",
+    );
+    process.exit(1);
+  }
+}
 
 // ---------- read Firebase (read-only) ----------
 
@@ -200,7 +225,7 @@ try {
   for (const { id, data } of firestore["contact-submissions"]) {
     await client.query(
       "INSERT INTO contact_submissions (id, data, created_at) VALUES ($1, $2, COALESCE($3, now()))",
-      [id, data, data.createdAt ?? null],
+      [id, data, data.submittedAt ?? data.createdAt ?? null],
     );
   }
 
