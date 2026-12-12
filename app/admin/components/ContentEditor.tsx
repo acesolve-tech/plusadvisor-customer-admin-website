@@ -839,7 +839,7 @@ function MediaPreview({ src }: { src: string }) {
 }
 
 /**
- * Derive a Firebase Storage folder from the field path so uploaded
+ * Derive an uploads folder from the field path so uploaded
  * assets are grouped sensibly (e.g. site-content/home/hero,
  * site-content/ourServicePillars/slides/image).
  */

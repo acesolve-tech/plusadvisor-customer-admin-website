@@ -1,11 +1,8 @@
 import "server-only";
 import { Pool } from "pg";
 
-// DATA_SOURCE=postgres makes the website read (and the view counter write)
-// this site's own PostgreSQL database instead of Firebase. Unset = Firebase,
-// exactly as before. Staging switches first; production at cutover.
-export const postgresEnabled = (): boolean =>
-  process.env.DATA_SOURCE === "postgres" && !!process.env.DATABASE_URL;
+// The site's own PostgreSQL database (DATABASE_URL). Everything the website
+// and admin show or save lives here; uploaded files are in UPLOADS_DIR.
 
 let pool: Pool | undefined;
 

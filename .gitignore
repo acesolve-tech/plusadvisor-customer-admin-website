@@ -43,7 +43,7 @@ next-env.d.ts
 # local backup of old WordPress site
 /old-wordpress-backup/
 
-# Media mirrored from Firebase Storage by scripts/export-to-vps.mjs (lives on the VPS only)
+# Media mirrored for the About/Stories trial (no longer used; delete on the VPS)
 /public/media/
 
 # Firebase snapshots (scripts/firebase-snapshot.mjs); copy off the server, never commit
