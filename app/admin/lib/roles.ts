@@ -38,7 +38,8 @@ export type AdminSection =
   | "journal"
   | "market-update"
   | "contact"
-  | "users";
+  | "users"
+  | "sync";
 
 // Path prefix for each section (dashboard is the exact "/admin" path).
 export const SECTION_PATHS: Record<AdminSection, string> = {
@@ -48,10 +49,11 @@ export const SECTION_PATHS: Record<AdminSection, string> = {
   "market-update": "/admin/market-update",
   contact: "/admin/contact",
   users: "/admin/users",
+  sync: "/admin/sync",
 };
 
 const ROLE_SECTIONS: Record<Role, readonly AdminSection[]> = {
-  super_admin: ["dashboard", "content", "journal", "market-update", "contact", "users"],
+  super_admin: ["dashboard", "content", "journal", "market-update", "contact", "users", "sync"],
   admin: ["dashboard", "content", "journal", "market-update", "contact"],
   article_manager: ["journal"],
   market_manager: ["market-update"],
