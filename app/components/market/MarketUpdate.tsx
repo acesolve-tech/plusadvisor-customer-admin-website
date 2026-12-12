@@ -68,7 +68,7 @@ export default function MarketUpdate({ dict, entries, reportYear }: Props) {
   const periodLabels = categoryEntries.map((e) => e.label);
   const selectedEntry = categoryEntries[periodIndex] ?? categoryEntries[0];
   // Routed through /api/market-pdf so the browser downloads the file instead
-  // of opening it (the PDF is on Firebase Storage, where `download` is ignored).
+  // of opening it (the route adds `Content-Disposition: attachment`).
   const downloadHref = selectedEntry?.pdfUrl
     ? `/api/market-pdf?url=${encodeURIComponent(selectedEntry.pdfUrl)}`
     : "";

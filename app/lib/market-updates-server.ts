@@ -1,17 +1,8 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
-import { initializeApp, getApps, type FirebaseApp } from "firebase/app";
-import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  getFirestore,
-  type Firestore,
-} from "firebase/firestore";
 import type { Locale } from "../[lang]/dictionaries";
 import { CACHE_TAGS, CACHE_TTL_SECONDS } from "./cache-tags";
-import { getPool, postgresEnabled } from "./db";
+import { getPool } from "./db";
 
 export const PERIOD_CATEGORY_KEYS = [
   "daily",
@@ -49,23 +40,6 @@ export type MarketEntry = {
   order: number;
 };
 
-const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
-};
-
-function getApp(): FirebaseApp {
-  return getApps()[0] ?? initializeApp(firebaseConfig);
-}
-
-function getDb(): Firestore {
-  return getFirestore(getApp());
-}
-
 function normalizeTranslations(input: unknown): MarketEntryTranslations {
   if (!input || typeof input !== "object") return {};
   const out: MarketEntryTranslations = {};
@@ -97,26 +71,16 @@ function pickLabel(entry: MarketEntry, lang: Locale): string {
 
 // Insight entries created before labels existed have no label. Show their
 // upload month (e.g. "Dec 2026") so the chip is never blank.
-// createdAt is a Firestore Timestamp, or an ISO string from PostgreSQL.
+// createdAt is an ISO string.
 function fallbackLabel(createdAt: unknown, lang: Locale): string {
-  const toDate = (createdAt as { toDate?: () => Date } | null)?.toDate;
-  const date =
-    typeof toDate === "function"
-      ? toDate.call(createdAt)
-      : typeof createdAt === "string" && createdAt
-        ? new Date(createdAt)
-        : null;
+  const date = typeof createdAt === "string" && createdAt ? new Date(createdAt) : null;
   if (!date || Number.isNaN(date.getTime())) return "PDF";
   return new Intl.DateTimeFormat(lang, { month: "short", year: "numeric" }).format(date);
 }
 
 async function readMarketDocs(): Promise<{ id: string; data: Record<string, unknown> }[]> {
-  if (postgresEnabled()) {
-    const { rows } = await getPool().query("SELECT id, data FROM market_updates");
-    return rows;
-  }
-  const snap = await getDocs(collection(getDb(), "market-updates"));
-  return snap.docs.map((d) => ({ id: d.id, data: d.data() }));
+  const { rows } = await getPool().query("SELECT id, data FROM market_updates");
+  return rows;
 }
 
 export const getMarketEntries = unstable_cache(
@@ -150,14 +114,8 @@ export const getMarketEntries = unstable_cache(
 export const getMarketReportYear = unstable_cache(
   async (): Promise<string> => {
     console.log("[cache-miss] getMarketReportYear");
-    let data: Record<string, unknown> | undefined;
-    if (postgresEnabled()) {
-      const { rows } = await getPool().query("SELECT data FROM settings WHERE key = 'market'");
-      data = rows[0]?.data;
-    } else {
-      const snap = await getDoc(doc(getDb(), "settings", "market"));
-      data = snap.exists() ? snap.data() : undefined;
-    }
+    const { rows } = await getPool().query("SELECT data FROM settings WHERE key = 'market'");
+    const data: Record<string, unknown> | undefined = rows[0]?.data;
     if (!data) return String(new Date().getFullYear());
     const year =
       typeof data.reportYear === "string" && data.reportYear

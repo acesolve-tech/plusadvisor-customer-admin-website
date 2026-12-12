@@ -4,8 +4,8 @@ import { stat } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 import { Readable } from "node:stream";
 
-// Uploaded files (copied from Firebase Storage by scripts/import-from-firebase.mjs,
-// later saved by the admin) live in UPLOADS_DIR, outside the project folder so
+// Uploaded files (first copied from Firebase Storage by
+// scripts/import-from-firebase.mjs, then saved by the admin) live in UPLOADS_DIR, outside the project folder so
 // deploys never touch them. They are served at /uploads/<path>.
 
 const TYPES: Record<string, string> = {

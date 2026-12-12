@@ -9,14 +9,16 @@ A private admin website to manage journal content for the Plus Advisor public si
 - **Framework:** Next.js (App Router), React, TypeScript
 - **Styling:** Tailwind CSS
 - **UI Components:** shadcn/ui
-- **Backend & Database:** Firebase (Authentication + Firestore)
-- **Hosting:** Firebase / Vercel
+- **Database:** PostgreSQL on the VPS (content, articles, market updates, admin accounts)
+- **Files:** uploads folder on the VPS, served at `/uploads/`
+- **Hosting:** Windows VPS (PM2 + Caddy, behind Cloudflare)
+- **Backup:** weekly zip of the database and uploads
 
 ---
 
 ## Authentication
 
-- **Firebase Authentication** (email-based login)
+- **Email + password login** (passwords hashed; one-time email links to set or reset them)
 - **Allowlist-based access** — only pre-approved emails can sign in
 - **Admin-managed allowlist** — add/remove emails allowed to access the CMS
 - Secure logout
@@ -55,9 +57,8 @@ A private admin website to manage journal content for the Plus Advisor public si
 
 ## Architecture
 
-- Cloud-based (Firebase) — no server maintenance
-- Real-time data sync with Firestore
-- Secure by default (Firebase auth rules + allowlist)
+- Runs on the company's own VPS; all data in its PostgreSQL database
+- Every admin action is checked on the server against the user's role
 - Fully responsive (desktop / tablet / mobile)
 - Clean, modern UI with shadcn components
 
@@ -69,5 +70,5 @@ A private admin website to manage journal content for the Plus Advisor public si
 - **Easy journal editing** — update articles anytime without a developer
 - **Email allowlist control** — decide who can log in to the CMS
 - **Real-time updates** — changes reflect immediately
-- **Secure & cloud-hosted** — powered by Firebase
+- **Self-hosted & secure** — data stays on the company's own server
 - **Modern, clean interface** — built with shadcn/ui for a professional look

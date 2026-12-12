@@ -6,13 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
-    "seed:whitelist": "node --env-file=.env.local scripts/seed-whitelist.mjs",
-    "seed:journals": "node --env-file=.env.local scripts/seed-journals.mjs",
-    "seed:content": "node --env-file=.env.local scripts/seed-content.mjs",
-    "restore:journal-images": "node --env-file=.env.local scripts/restore-journal-images.mjs",
-    "relink:journals": "node --env-file=.env.local scripts/relink-journals.mjs",
-    "export:vps": "node --env-file=.env.local scripts/export-to-vps.mjs"
+    "lint": "eslint"
   },
   "dependencies": {
     "@tiptap/extension-color": "^3.29.2",

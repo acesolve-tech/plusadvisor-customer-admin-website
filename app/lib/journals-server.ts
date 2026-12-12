@@ -1,19 +1,7 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
-import { initializeApp, getApps, type FirebaseApp } from "firebase/app";
-import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  getFirestore,
-  query,
-  Timestamp,
-  where,
-  type Firestore,
-} from "firebase/firestore";
 import { CACHE_TAGS, CACHE_TTL_SECONDS } from "./cache-tags";
-import { getPool, postgresEnabled } from "./db";
+import { getPool } from "./db";
 
 export type FirestoreJournalSeo = {
   title: string;
@@ -48,26 +36,8 @@ export type FirestoreJournal = {
   };
 };
 
-const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
-};
-
-function getApp(): FirebaseApp {
-  return getApps()[0] ?? initializeApp(firebaseConfig);
-}
-
-function getDb(): Firestore {
-  return getFirestore(getApp());
-}
-
-// Firestore returns Timestamps; PostgreSQL rows hold the same dates as ISO strings.
+// Dates are stored as ISO strings.
 function timestampToIso(input: unknown): string | null {
-  if (input instanceof Timestamp) return input.toDate().toISOString();
   return typeof input === "string" && input ? input : null;
 }
 
@@ -129,20 +99,10 @@ function sortByPublished(journals: FirestoreJournal[]): FirestoreJournal[] {
 
 export const getPublishedJournals = unstable_cache(
   async (): Promise<FirestoreJournal[]> => {
-    if (postgresEnabled()) {
-      const { rows } = await getPool().query(
-        "SELECT id, data FROM journals WHERE status = 'published'",
-      );
-      return sortByPublished(rows.map((r) => mapDoc(r.id, r.data)));
-    }
-    console.log("[cache-miss] getPublishedJournals fetching Firestore");
-    const q = query(
-      collection(getDb(), "journals"),
-      where("status", "==", "published"),
+    const { rows } = await getPool().query(
+      "SELECT id, data FROM journals WHERE status = 'published'",
     );
-    const snap = await getDocs(q);
-    // Sort in-memory to avoid needing a composite Firestore index.
-    return sortByPublished(snap.docs.map((d) => mapDoc(d.id, d.data())));
+    return sortByPublished(rows.map((r) => mapDoc(r.id, r.data)));
   },
   ["published-journals"],
   { tags: [CACHE_TAGS.journals], revalidate: CACHE_TTL_SECONDS },
@@ -151,31 +111,12 @@ export const getPublishedJournals = unstable_cache(
 export const getPublishedJournalById = unstable_cache(
   async (id: string): Promise<FirestoreJournal | null> => {
     console.log("[cache-miss] getPublishedJournalById", id);
-    if (postgresEnabled()) {
-      const { rows } = await getPool().query(
-        `SELECT id, data FROM journals WHERE status = 'published' AND (id = $1 OR slug = $1)
-         ORDER BY (id = $1) DESC LIMIT 1`,
-        [id],
-      );
-      return rows.length ? mapDoc(rows[0].id, rows[0].data) : null;
-    }
-    const trySlug = async () => {
-      const q = query(
-        collection(getDb(), "journals"),
-        where("slug", "==", id),
-        where("status", "==", "published"),
-      );
-      const snap = await getDocs(q);
-      const first = snap.docs[0];
-      return first ? mapDoc(first.id, first.data()) : null;
-    };
-
-    const snap = await getDoc(doc(getDb(), "journals", id));
-    if (snap.exists()) {
-      const mapped = mapDoc(snap.id, snap.data());
-      if (mapped.status === "published") return mapped;
-    }
-    return trySlug();
+    const { rows } = await getPool().query(
+      `SELECT id, data FROM journals WHERE status = 'published' AND (id = $1 OR slug = $1)
+       ORDER BY (id = $1) DESC LIMIT 1`,
+      [id],
+    );
+    return rows.length ? mapDoc(rows[0].id, rows[0].data) : null;
   },
   ["published-journal-by-id"],
   { tags: [CACHE_TAGS.journals], revalidate: CACHE_TTL_SECONDS },
