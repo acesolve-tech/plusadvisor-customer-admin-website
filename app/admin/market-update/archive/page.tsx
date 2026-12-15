@@ -39,7 +39,6 @@ export default function MarketArchivePage() {
   const [search, setSearch] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [showUpload, setShowUpload] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -83,11 +82,11 @@ export default function MarketArchivePage() {
   };
 
   const handleRestore = (row: ArchiveRow) => {
-    if (!window.confirm(`Restore "${row.label}" to the live Market Update list?\n\nIt will show on the website again, at the end of ${categoryLabel(row.categoryKey)}.`)) return;
+    if (!window.confirm(`Move "${row.label}" back to the active Market Update list?\n\nIt will show on the website again, at the end of ${categoryLabel(row.categoryKey)}.`)) return;
     void run(row.id, async () => {
       unwrap(await restoreArchiveAction(row.id));
       void refreshMarketEntries();
-      toast.success(`Restored "${row.label}".`);
+      toast.success(`Moved "${row.label}" back to active market updates.`);
     });
   };
 
@@ -112,37 +111,23 @@ export default function MarketArchivePage() {
             {rows && ` ${rows.length} ${rows.length === 1 ? "report" : "reports"}, ${size(totalBytes)} in total.`}
           </p>
         </div>
-        {available && (
-          <button
-            type="button"
-            onClick={() => setShowUpload((v) => !v)}
-            className={`shrink-0 rounded-md px-4 py-2 text-sm font-medium ${
-              showUpload ? "border border-navy/20 bg-white text-navy hover:bg-gold/5" : "bg-navy text-white hover:bg-navy/90"
-            }`}
-          >
-            {showUpload ? "Cancel" : "+ Upload to archive"}
-          </button>
-        )}
       </div>
 
       {available === false && (
         <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          The archive isn&apos;t set up on this server yet (MARKET_ARCHIVE_PREFIX and the Firebase key). You can still
-          see and delete existing entries, but nothing new can be archived.
+          The archive isn&apos;t connected to Firebase on this server yet (MARKET_ARCHIVE_PREFIX and the Firebase key
+          are missing), so uploading and archiving will fail until that is set up.
         </div>
       )}
 
       {error && <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
 
-      {showUpload && available && (
-        <UploadForm
+      <UploadForm
           onDone={async (label) => {
-            setShowUpload(false);
             toast.success(`Uploaded "${label}" to the archive.`);
             await load();
           }}
         />
-      )}
 
       <div className="flex flex-wrap items-center gap-2">
         <select value={category} onChange={(e) => setCategory(e.target.value)} className={inputCls}>
@@ -180,7 +165,7 @@ export default function MarketArchivePage() {
                   <th className="px-4 py-2 font-medium">Category</th>
                   <th className="px-4 py-2 font-medium">Size</th>
                   <th className="px-4 py-2 font-medium">Archived</th>
-                  <th className="w-64 px-4 py-2 font-medium">Actions</th>
+                  <th className="w-80 px-4 py-2 font-medium">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
@@ -231,9 +216,10 @@ export default function MarketArchivePage() {
                             type="button"
                             onClick={() => handleRestore(row)}
                             disabled={busyId !== null}
-                            className="rounded-md border border-neutral-200 px-2 py-1 text-xs text-navy hover:bg-gold/10 disabled:opacity-40"
+                            title="Put this report back on the live Market Update list and website"
+                            className="whitespace-nowrap rounded-md bg-navy px-2 py-1 text-xs font-medium text-white hover:bg-navy/90 disabled:opacity-40"
                           >
-                            {busyId === row.id ? "…" : "Restore"}
+                            {busyId === row.id ? "Moving…" : "Move to Active"}
                           </button>
                           <button
                             type="button"
@@ -316,7 +302,10 @@ function UploadForm({ onDone }: { onDone: (label: string) => Promise<void> }) {
   const handleUpload = async () => {
     setError(null);
     if (!label.trim()) return setError("Label is required.");
-    if (!file) return setError("Choose a PDF file.");
+    if (!file) {
+      fileRef.current?.click();
+      return setError("Choose a PDF file first.");
+    }
     if (!file.name.toLowerCase().endsWith(".pdf")) return setError("File must be a PDF.");
     setUploading(true);
     try {
@@ -331,6 +320,8 @@ function UploadForm({ onDone }: { onDone: (label: string) => Promise<void> }) {
         throw new Error(data?.error ?? (res.status === 413 ? "This file is too large (max 100 MB)." : `Upload failed (${res.status}).`));
       }
       await onDone(label.trim());
+      setLabel("");
+      setFile(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed.");
     } finally {
@@ -339,10 +330,13 @@ function UploadForm({ onDone }: { onDone: (label: string) => Promise<void> }) {
   };
 
   return (
-    <div className="space-y-3 rounded-lg border border-neutral-200 bg-white p-4">
-      <p className="text-sm text-neutral-600">
-        Upload a PDF straight into the archive. It goes to Firebase Storage and is not shown on the website.
-      </p>
+    <div className="space-y-3 rounded-lg border-2 border-dashed border-navy/20 bg-white p-5">
+      <div>
+        <h2 className="text-base font-semibold text-navy">Upload a new PDF to the archive</h2>
+        <p className="text-sm text-neutral-600">
+          The file goes straight to Firebase Storage (not the server) and is not shown on the website.
+        </p>
+      </div>
       {error && <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>}
       <div className="grid gap-3 sm:grid-cols-3">
         <div>
@@ -373,9 +367,9 @@ function UploadForm({ onDone }: { onDone: (label: string) => Promise<void> }) {
         <button
           type="button"
           onClick={() => fileRef.current?.click()}
-          className="rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-50"
+          className="rounded-md border border-navy/30 bg-white px-4 py-2 text-sm font-medium text-navy hover:bg-gold/10"
         >
-          {file ? "Change PDF" : "Choose PDF"}
+          {file ? "Change PDF" : "Choose PDF file…"}
         </button>
         <span className="text-sm text-neutral-600">{file ? `${file.name} (${size(file.size)})` : "No file chosen"}</span>
         <input
@@ -394,7 +388,7 @@ function UploadForm({ onDone }: { onDone: (label: string) => Promise<void> }) {
           disabled={uploading}
           className="ml-auto rounded-md bg-navy px-4 py-2 text-sm font-medium text-white hover:bg-navy/90 disabled:opacity-50"
         >
-          {uploading ? "Uploading…" : "Upload to archive"}
+          {uploading ? "Uploading…" : "⬆ Upload PDF"}
         </button>
       </div>
     </div>

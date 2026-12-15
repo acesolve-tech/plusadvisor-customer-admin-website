@@ -20,7 +20,7 @@ import {
 } from "../lib/market-updates";
 import { deleteStorageObject, uploadPdf } from "../lib/storage";
 import { revalidateMarketUpdates } from "../../lib/revalidate";
-import { archiveAvailableAction, archiveMarketAction } from "../server/archive-actions";
+import { archiveMarketAction } from "../server/archive-actions";
 import { unwrap } from "../lib/result";
 
 export default function MarketUpdateListPage() {
@@ -33,14 +33,7 @@ export default function MarketUpdateListPage() {
   const [reportYearSaving, setReportYearSaving] = useState(false);
   const [reportYearSaved, setReportYearSaved] = useState(false);
   const [openAdd, setOpenAdd] = useState<CategoryKey | null>(null);
-  const [canArchive, setCanArchive] = useState(false);
   const [archivingId, setArchivingId] = useState<string | null>(null);
-
-  useEffect(() => {
-    archiveAvailableAction()
-      .then((r) => setCanArchive(r.ok && r.data))
-      .catch(() => {});
-  }, []);
 
   const handleArchive = async (entry: MarketUpdateEntry) => {
     const name = entry.label || CATEGORY_LABELS[entry.categoryKey] || "this entry";
@@ -136,7 +129,7 @@ export default function MarketUpdateListPage() {
           href="/admin/market-update/archive"
           className="rounded-md border border-navy/20 bg-white px-4 py-2 text-sm font-medium text-navy hover:bg-gold/5"
         >
-          Archive →
+          View Archive →
         </Link>
       </div>
 
@@ -233,7 +226,7 @@ export default function MarketUpdateListPage() {
                     rows={rows}
                     deletingId={deletingId}
                     archivingId={archivingId}
-                    onArchive={canArchive ? handleArchive : null}
+                    onArchive={handleArchive}
                     onDelete={handleDelete}
                     onError={setError}
                   />
@@ -433,7 +426,7 @@ function EntriesList({
   rows: MarketUpdateEntry[];
   deletingId: string | null;
   archivingId: string | null;
-  onArchive: ((entry: MarketUpdateEntry) => void | Promise<void>) | null;
+  onArchive: (entry: MarketUpdateEntry) => void | Promise<void>;
   onDelete: (entry: MarketUpdateEntry) => void | Promise<void>;
   onError: (msg: string) => void;
 }) {
@@ -503,7 +496,7 @@ function EntriesList({
           {canDrag && <th className="w-8 px-2 py-2" aria-hidden />}
           <th className="px-4 py-2 font-medium">Label</th>
           <th className="px-4 py-2 font-medium">PDF</th>
-          <th className="w-52 px-4 py-2 font-medium">Actions</th>
+          <th className="w-64 px-4 py-2 font-medium">Actions</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-neutral-100">
@@ -560,16 +553,15 @@ function EntriesList({
                   >
                     Edit
                   </Link>
-                  {onArchive && (
-                    <button
-                      type="button"
-                      onClick={() => void onArchive(entry)}
-                      disabled={archivingId === entry.id}
-                      className="rounded-md border border-neutral-200 px-2 py-1 text-xs text-navy hover:bg-gold/10 disabled:opacity-40"
-                    >
-                      {archivingId === entry.id ? "Archiving…" : "Archive"}
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => void onArchive(entry)}
+                    disabled={archivingId === entry.id}
+                    title="Move this PDF to the archive (Firebase) and take it off the website"
+                    className="whitespace-nowrap rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800 hover:bg-amber-100 disabled:opacity-40"
+                  >
+                    {archivingId === entry.id ? "Moving…" : "Move to Archive"}
+                  </button>
                   <button
                     type="button"
                     onClick={() => void onDelete(entry)}
