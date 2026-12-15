@@ -28,6 +28,9 @@ function size(bytes: number | null): string {
   return `${(bytes / 1048576).toFixed(1)} MB`;
 }
 
+/** "1797…-0e02122b-report.pdf" → "report.pdf" (drops the internal upload numbers). */
+const displayFileName = (name: string) => name.replace(/^\d{10,}-(?:[0-9a-f]{8}-)?(?:\d{10,}-)?/, "");
+
 const categoryLabel = (key: string) => CATEGORY_LABELS[key as CategoryKey] ?? key;
 
 export default function MarketArchivePage() {
@@ -163,14 +166,14 @@ export default function MarketArchivePage() {
                 : "No reports match these filters."}
             </div>
           ) : (
-            <table className="w-full text-sm">
+            <table className="w-full table-fixed text-sm">
               <thead className="bg-neutral-50 text-left text-xs uppercase tracking-wider text-neutral-500">
                 <tr>
                   <th className="px-4 py-2 font-medium">Label</th>
-                  <th className="px-4 py-2 font-medium">Category</th>
-                  <th className="px-4 py-2 font-medium">Size</th>
-                  <th className="px-4 py-2 font-medium">Archived</th>
-                  <th className="w-80 px-4 py-2 font-medium">Actions</th>
+                  <th className="w-44 px-4 py-2 font-medium">Category</th>
+                  <th className="w-24 px-4 py-2 font-medium">Size</th>
+                  <th className="w-60 px-4 py-2 font-medium">Archived</th>
+                  <th className="w-[25rem] px-4 py-2 font-medium">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
@@ -190,17 +193,27 @@ export default function MarketArchivePage() {
                   ) : (
                     <tr key={row.id} className="align-top hover:bg-gold/5">
                       <td className="px-4 py-2 text-neutral-800">
-                        {row.label || <span className="text-neutral-400">(no label)</span>}
-                        {row.fileName && <div className="text-xs text-neutral-400">{row.fileName}</div>}
+                        <div className="truncate" title={row.label}>
+                          {row.label || <span className="text-neutral-400">(no label)</span>}
+                        </div>
+                        {row.fileName && (
+                          <div className="truncate text-xs text-neutral-400" title={displayFileName(row.fileName)}>
+                            {displayFileName(row.fileName)}
+                          </div>
+                        )}
                       </td>
                       <td className="px-4 py-2 text-neutral-600">{categoryLabel(row.categoryKey)}</td>
                       <td className="px-4 py-2 text-neutral-600">{row.isLink ? "Link" : size(row.sizeBytes)}</td>
                       <td className="px-4 py-2 text-xs text-neutral-500">
                         {when(row.archivedAt)}
-                        {row.archivedBy && <div>by {row.archivedBy}</div>}
+                        {row.archivedBy && (
+                          <div className="truncate" title={row.archivedBy}>
+                            by {row.archivedBy}
+                          </div>
+                        )}
                       </td>
                       <td className="px-4 py-2">
-                        <div className="flex flex-wrap gap-2">
+                        <div className="flex gap-2">
                           <a
                             href={`/api/admin/market-archive/${encodeURIComponent(row.id)}`}
                             target="_blank"
