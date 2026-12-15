@@ -5,6 +5,7 @@ import { whitelistDocId } from "../lib/accounts";
 import type { ActionResult } from "../lib/result";
 import { isRole, type Role } from "../lib/roles";
 import { act } from "./act";
+import { logActivity } from "./activity";
 import { hashPassword, passwordProblem, sha256, verifyPassword } from "./password";
 import { clientIp, createSession, destroySession, getSession, rateLimited } from "./session";
 import { sendSetupLink } from "./reset-links";
@@ -27,15 +28,21 @@ export async function signIn(email: string, password: string): Promise<ActionRes
     );
     const row = rows[0];
     const ok = await verifyPassword(String(password), row?.password_hash ?? null);
-    if (!row || !ok || !isRole(row.role)) throw new Error("Incorrect email or password.");
+    if (!row || !ok || !isRole(row.role)) {
+      await logActivity({ email: id }, "auth.signin-failed", `Failed sign-in attempt for ${id}`);
+      throw new Error("Incorrect email or password.");
+    }
     await createSession(row.email);
+    await logActivity({ email: row.email, role: row.role }, "auth.signin", "Signed in");
     return { email: row.email, role: row.role };
   });
 }
 
 export async function signOut(): Promise<ActionResult<null>> {
   return act("Sign-out", async () => {
+    const me = await getSession().catch(() => null);
     await destroySession();
+    if (me) await logActivity(me, "auth.signout", "Signed out");
     return null;
   });
 }
@@ -48,7 +55,10 @@ export async function requestPasswordReset(email: string): Promise<ActionResult<
       throw new Error("Too many requests. Please wait 15 minutes and try again.");
     }
     const { rows } = await getPool().query("SELECT 1 FROM admin_users WHERE email = $1", [id]);
-    if (rows.length) await sendSetupLink(id, "reset");
+    if (rows.length) {
+      await sendSetupLink(id, "reset");
+      await logActivity({ email: id }, "auth.forgot-password", "Asked for a password reset email");
+    }
     return null;
   });
 }
@@ -85,6 +95,7 @@ export async function setPasswordWithToken(token: string, password: string): Pro
       client.release();
     }
     await createSession(row.email);
+    await logActivity({ email: row.email, role: row.role }, "auth.password-set", "Set a new password from a link and signed in");
     return { email: row.email, role: row.role };
   });
 }

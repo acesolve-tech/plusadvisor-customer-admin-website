@@ -10,6 +10,7 @@ import { CACHE_TAGS } from "../../lib/cache-tags";
 import { getPool } from "../../lib/db";
 import type { ActionResult } from "../lib/result";
 import { act } from "./act";
+import { logActivity } from "./activity";
 import { requireSection } from "./session";
 
 type Doc = Record<string, unknown>;
@@ -52,7 +53,7 @@ export async function loadContentAction(locale: string): Promise<ActionResult<Do
 
 export async function saveContentAction(locale: string, tree: Doc): Promise<ActionResult<null>> {
   return act("Saving content", async () => {
-    await requireSection("content");
+    const me = await requireSection("content");
     if (!LOCALES.has(locale)) throw new Error("Unknown language.");
     await getPool().query(
       `INSERT INTO site_content (locale, data, updated_at) VALUES ($1, $2, now())
@@ -60,6 +61,7 @@ export async function saveContentAction(locale: string, tree: Doc): Promise<Acti
       [locale, plainObject(tree, "content")],
     );
     expireNow(CACHE_TAGS.siteContent);
+    await logActivity(me, "content.save", `Saved site content (${locale.toUpperCase()})`, { locale });
     return null;
   });
 }
@@ -93,7 +95,7 @@ function journalColumns(data: Doc) {
 
 export async function createJournalAction(draft: Doc): Promise<ActionResult<string>> {
   return act("Creating the article", async () => {
-    await requireSection("journal");
+    const me = await requireSection("journal");
     const id = newId();
     const stamp = now();
     const data = { ...plainObject(draft, "article"), views: 0, createdAt: stamp, updatedAt: stamp };
@@ -106,13 +108,14 @@ export async function createJournalAction(draft: Doc): Promise<ActionResult<stri
       )
       .catch(slugError);
     expireNow(CACHE_TAGS.journals);
+    await logActivity(me, "journal.create", `Created article "${titleOf(data)}" (${c.status})`, { id });
     return id;
   });
 }
 
 export async function updateJournalAction(id: string, patch: Doc): Promise<ActionResult<null>> {
   return act("Saving the article", async () => {
-    await requireSection("journal");
+    const me = await requireSection("journal");
     const pool = getPool();
     const { rows } = await pool.query("SELECT data FROM journals WHERE id = $1", [String(id)]);
     if (!rows.length) throw new Error("This article no longer exists.");
@@ -129,15 +132,19 @@ export async function updateJournalAction(id: string, patch: Doc): Promise<Actio
       )
       .catch(slugError);
     expireNow(CACHE_TAGS.journals);
+    const before = rows[0].data as Doc;
+    const statusChange = before.status !== c.status ? ` (${String(before.status ?? "draft")} → ${c.status})` : "";
+    await logActivity(me, "journal.update", `Edited article "${titleOf(data)}"${statusChange}`, { id: String(id) });
     return null;
   });
 }
 
 export async function deleteJournalAction(id: string): Promise<ActionResult<null>> {
   return act("Deleting the article", async () => {
-    await requireSection("journal");
-    await getPool().query("DELETE FROM journals WHERE id = $1", [String(id)]);
+    const me = await requireSection("journal");
+    const { rows } = await getPool().query("DELETE FROM journals WHERE id = $1 RETURNING data", [String(id)]);
     expireNow(CACHE_TAGS.journals);
+    if (rows.length) await logActivity(me, "journal.delete", `Deleted article "${titleOf(rows[0].data)}"`, { id: String(id) });
     return null;
   });
 }
@@ -162,12 +169,14 @@ export async function getMarketAction(id: string): Promise<ActionResult<Row | nu
   });
 }
 
+const titleOf = (data: Doc) => (typeof data?.title === "string" && data.title.trim() ? data.title.trim() : "(untitled)");
+const labelOf = (data: Doc) => (typeof data?.label === "string" && data.label.trim() ? data.label.trim() : "(no label)");
 const orderOf = (data: Doc) => (typeof data.order === "number" ? Math.trunc(data.order) : 0);
 const categoryOf = (data: Doc) => (typeof data.categoryKey === "string" ? data.categoryKey : "monthly");
 
 export async function createMarketAction(draft: Doc): Promise<ActionResult<string>> {
   return act("Creating the market update", async () => {
-    await requireSection("market-update");
+    const me = await requireSection("market-update");
     const id = newId();
     const stamp = now();
     const data = { ...plainObject(draft, "market update"), createdAt: stamp, updatedAt: stamp };
@@ -177,13 +186,14 @@ export async function createMarketAction(draft: Doc): Promise<ActionResult<strin
       [id, categoryOf(data), orderOf(data), data, stamp],
     );
     expireNow(CACHE_TAGS.marketUpdates);
+    await logActivity(me, "market.create", `Added market update "${labelOf(data)}" (${categoryOf(data)})`, { id });
     return id;
   });
 }
 
 export async function updateMarketAction(id: string, patch: Doc): Promise<ActionResult<null>> {
   return act("Saving the market update", async () => {
-    await requireSection("market-update");
+    const me = await requireSection("market-update");
     const pool = getPool();
     const { rows } = await pool.query("SELECT data FROM market_updates WHERE id = $1", [String(id)]);
     if (!rows.length) throw new Error("This market update no longer exists.");
@@ -196,22 +206,26 @@ export async function updateMarketAction(id: string, patch: Doc): Promise<Action
       [String(id), categoryOf(data), orderOf(data), data, stamp],
     );
     expireNow(CACHE_TAGS.marketUpdates);
+    await logActivity(me, "market.update", `Edited market update "${labelOf(data)}" (${categoryOf(data)})`, { id: String(id) });
     return null;
   });
 }
 
 export async function deleteMarketAction(id: string): Promise<ActionResult<null>> {
   return act("Deleting the market update", async () => {
-    await requireSection("market-update");
-    await getPool().query("DELETE FROM market_updates WHERE id = $1", [String(id)]);
+    const me = await requireSection("market-update");
+    const { rows } = await getPool().query("DELETE FROM market_updates WHERE id = $1 RETURNING data", [String(id)]);
     expireNow(CACHE_TAGS.marketUpdates);
+    if (rows.length) {
+      await logActivity(me, "market.delete", `Deleted market update "${labelOf(rows[0].data)}" (${categoryOf(rows[0].data)})`, { id: String(id) });
+    }
     return null;
   });
 }
 
 export async function reorderMarketAction(updates: { id: string; order: number }[]): Promise<ActionResult<null>> {
   return act("Saving the new order", async () => {
-    await requireSection("market-update");
+    const me = await requireSection("market-update");
     if (!Array.isArray(updates)) throw new Error("Invalid order.");
     const client = await getPool().connect();
     try {
@@ -233,6 +247,7 @@ export async function reorderMarketAction(updates: { id: string; order: number }
       client.release();
     }
     expireNow(CACHE_TAGS.marketUpdates);
+    await logActivity(me, "market.reorder", `Reordered ${updates.length} market update(s)`);
     return null;
   });
 }
@@ -254,7 +269,7 @@ export async function getSettingsAction(key: SettingsKey): Promise<ActionResult<
 export async function saveSettingsAction(key: SettingsKey, patch: Doc): Promise<ActionResult<null>> {
   return act("Saving settings", async () => {
     if (!(key in SETTINGS_SECTION)) throw new Error("Unknown setting.");
-    await requireSection(SETTINGS_SECTION[key]);
+    const me = await requireSection(SETTINGS_SECTION[key]);
     const data = { ...plainObject(patch, "settings"), updatedAt: now() };
     await getPool().query(
       `INSERT INTO settings (key, data, updated_at) VALUES ($1, $2, now())
@@ -262,6 +277,10 @@ export async function saveSettingsAction(key: SettingsKey, patch: Doc): Promise<
       [key, data],
     );
     if (key === "market") expireNow(CACHE_TAGS.marketUpdates);
+    const { updatedAt: _u, ...changed } = data;
+    void _u;
+    await logActivity(me, `${SETTINGS_SECTION[key] === "contact" ? "contact" : "market"}.settings`,
+      `Changed ${key} settings: ${Object.entries(changed).map(([k, v]) => `${k} = ${JSON.stringify(v)}`).join(", ")}`, changed);
     return null;
   });
 }
@@ -281,8 +300,11 @@ export async function listContactAction(): Promise<ActionResult<Row[]>> {
 
 export async function deleteContactAction(id: string): Promise<ActionResult<null>> {
   return act("Deleting the submission", async () => {
-    await requireSection("contact");
-    await getPool().query("DELETE FROM contact_submissions WHERE id = $1", [String(id)]);
+    const me = await requireSection("contact");
+    const { rows } = await getPool().query("DELETE FROM contact_submissions WHERE id = $1 RETURNING data", [String(id)]);
+    if (rows.length) {
+      await logActivity(me, "contact.delete", `Deleted contact submission from ${String(rows[0].data?.name ?? "unknown")}`, { id: String(id) });
+    }
     return null;
   });
 }

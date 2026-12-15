@@ -20,6 +20,7 @@ import { CACHE_TAGS } from "../../lib/cache-tags";
 import { getPool } from "../../lib/db";
 import type { ActionResult } from "../lib/result";
 import { act } from "./act";
+import { logActivity } from "./activity";
 import { requireSection } from "./session";
 
 const TABLES = ["site_content", "journals", "market_updates", "settings"] as const;
@@ -178,6 +179,7 @@ export async function syncFromProduction(): Promise<ActionResult<string>> {
       );
       for (const tag of Object.values(CACHE_TAGS)) revalidateTag(tag, { expire: 0 });
       console.log(`[sync] by ${me.email}: ${summary}`);
+      await logActivity(me, "sync.run", `Synced staging from production: ${summary}`);
       return summary;
     } finally {
       running = false;
