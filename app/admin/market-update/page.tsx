@@ -13,12 +13,15 @@ import {
   isPeriodCategory,
   reorderMarketEntries,
   saveMarketSettings,
+  refreshMarketEntries,
   subscribeToMarketEntries,
   type CategoryKey,
   type MarketUpdateEntry,
 } from "../lib/market-updates";
 import { deleteStorageObject, uploadPdf } from "../lib/storage";
 import { revalidateMarketUpdates } from "../../lib/revalidate";
+import { archiveMarketAction } from "../server/archive-actions";
+import { unwrap } from "../lib/result";
 
 export default function MarketUpdateListPage() {
   const [entries, setEntries] = useState<MarketUpdateEntry[] | null>(null);
@@ -30,6 +33,24 @@ export default function MarketUpdateListPage() {
   const [reportYearSaving, setReportYearSaving] = useState(false);
   const [reportYearSaved, setReportYearSaved] = useState(false);
   const [openAdd, setOpenAdd] = useState<CategoryKey | null>(null);
+  const [archivingId, setArchivingId] = useState<string | null>(null);
+
+  const handleArchive = async (entry: MarketUpdateEntry) => {
+    const name = entry.label || CATEGORY_LABELS[entry.categoryKey] || "this entry";
+    const ok = window.confirm(
+      `Move "${name}" to the archive?\n\nIt disappears from the website and its PDF moves to Firebase Storage (freeing space on the server). You can restore it from the Archive page.`,
+    );
+    if (!ok) return;
+    setArchivingId(entry.id);
+    try {
+      unwrap(await archiveMarketAction(entry.id));
+      await refreshMarketEntries();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Archiving failed.");
+    } finally {
+      setArchivingId(null);
+    }
+  };
 
   useEffect(() => {
     const unsub = subscribeToMarketEntries(
@@ -93,15 +114,23 @@ export default function MarketUpdateListPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-navy">
-          Market Update
-        </h1>
-        {entries && (
-          <p className="mt-1 text-sm text-navy/60">
-            {entries.length} {entries.length === 1 ? "entry" : "entries"} total
-          </p>
-        )}
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-navy">
+            Market Update
+          </h1>
+          {entries && (
+            <p className="mt-1 text-sm text-navy/60">
+              {entries.length} {entries.length === 1 ? "entry" : "entries"} total
+            </p>
+          )}
+        </div>
+        <Link
+          href="/admin/market-update/archive"
+          className="rounded-md border border-navy/20 bg-white px-4 py-2 text-sm font-medium text-navy hover:bg-gold/5"
+        >
+          View Archive →
+        </Link>
       </div>
 
       <div className="rounded-lg border border-neutral-200 bg-white p-4">
@@ -196,6 +225,8 @@ export default function MarketUpdateListPage() {
                   <EntriesList
                     rows={rows}
                     deletingId={deletingId}
+                    archivingId={archivingId}
+                    onArchive={handleArchive}
                     onDelete={handleDelete}
                     onError={setError}
                   />
@@ -387,11 +418,15 @@ function placeholderForCategory(key: CategoryKey): string {
 function EntriesList({
   rows,
   deletingId,
+  archivingId,
+  onArchive,
   onDelete,
   onError,
 }: {
   rows: MarketUpdateEntry[];
   deletingId: string | null;
+  archivingId: string | null;
+  onArchive: (entry: MarketUpdateEntry) => void | Promise<void>;
   onDelete: (entry: MarketUpdateEntry) => void | Promise<void>;
   onError: (msg: string) => void;
 }) {
@@ -461,7 +496,7 @@ function EntriesList({
           {canDrag && <th className="w-8 px-2 py-2" aria-hidden />}
           <th className="px-4 py-2 font-medium">Label</th>
           <th className="px-4 py-2 font-medium">PDF</th>
-          <th className="w-32 px-4 py-2 font-medium">Actions</th>
+          <th className="w-64 px-4 py-2 font-medium">Actions</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-neutral-100">
@@ -518,6 +553,15 @@ function EntriesList({
                   >
                     Edit
                   </Link>
+                  <button
+                    type="button"
+                    onClick={() => void onArchive(entry)}
+                    disabled={archivingId === entry.id}
+                    title="Move this PDF to the archive (Firebase) and take it off the website"
+                    className="whitespace-nowrap rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800 hover:bg-amber-100 disabled:opacity-40"
+                  >
+                    {archivingId === entry.id ? "Moving…" : "Move to Archive"}
+                  </button>
                   <button
                     type="button"
                     onClick={() => void onDelete(entry)}
