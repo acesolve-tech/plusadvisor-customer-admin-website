@@ -393,7 +393,7 @@ function UploadForm({ onDone }: { onDone: (label: string) => Promise<void> }) {
           disabled={uploading}
           className="ml-auto rounded-md bg-navy px-4 py-2 text-sm font-medium text-white hover:bg-navy/90 disabled:opacity-50"
         >
-          {uploading ? "Uploading…" : "⬆ Upload PDF"}
+          {uploading ? "Uploading…" : "Upload PDF"}
         </button>
       </div>
     </div>
