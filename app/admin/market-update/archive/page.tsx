@@ -108,7 +108,7 @@ export default function MarketArchivePage() {
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-navy">Market Archive</h1>
           <p className="mt-1 text-sm text-navy/60">
             Older reports kept in Firebase Storage instead of on the server. Archived reports are not shown on the website.
-            {rows && ` ${rows.length} ${rows.length === 1 ? "report" : "reports"}, ${size(totalBytes)} in total.`}
+            {rows && rows.length > 0 && ` ${rows.length} ${rows.length === 1 ? "report" : "reports"}, ${size(totalBytes)} in total.`}
           </p>
         </div>
       </div>
@@ -159,7 +159,7 @@ export default function MarketArchivePage() {
           {filtered.length === 0 ? (
             <div className="px-4 py-6 text-sm text-neutral-500">
               {rows.length === 0
-                ? "Nothing archived yet. Use “Archive” on a market update, or upload a PDF here."
+                ? "Nothing archived yet. Use “Move to Archive” on a market update, or upload a PDF above."
                 : "No reports match these filters."}
             </div>
           ) : (
