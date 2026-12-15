@@ -178,6 +178,11 @@ export async function reorderMarketEntries(
   void entries.refresh();
 }
 
+/** Reloads the list (e.g. after an entry was archived). */
+export function refreshMarketEntries(): Promise<void> {
+  return entries.refresh();
+}
+
 /** Sorted by order. Refreshes after changes made in this tab. */
 export function subscribeToMarketEntries(
   onChange: (entries: MarketUpdateEntry[]) => void,

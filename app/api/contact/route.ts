@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { getPool } from "../../lib/db";
+import { logActivity } from "../../admin/server/activity";
 import { mailConfigured, sendMail } from "../../admin/server/mail";
 import {
   DEFAULT_CONTACT_SETTINGS,
@@ -115,6 +116,8 @@ export async function POST(request: NextRequest) {
     console.error("[contact] database write failed", err);
     return NextResponse.json({ error: "Failed to save submission" }, { status: 500 });
   }
+
+  await logActivity(null, "contact.submit", `New contact form submission from ${input.name}`, { locale: input.locale });
 
   if (mailConfigured()) {
     try {

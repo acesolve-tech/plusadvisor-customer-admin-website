@@ -6,6 +6,7 @@ import { pipeline } from "node:stream/promises";
 import type { ReadableStream as NodeReadableStream } from "node:stream/web";
 import { requireSection, AuthError } from "../../../admin/server/session";
 import { uploadSection } from "../../../admin/lib/upload-folders";
+import { logActivity } from "../../../admin/server/activity";
 import { contentTypeFor, resolveUpload } from "../../../lib/uploads";
 
 // Admin file upload: POST the raw file body to
@@ -39,8 +40,9 @@ export async function POST(request: Request): Promise<Response> {
   const name = sanitize(params.get("name") ?? "");
   if (!FOLDER_RE.test(folder)) return fail(400, "Invalid folder.");
 
+  let me;
   try {
-    await requireSection(uploadSection(folder));
+    me = await requireSection(uploadSection(folder));
   } catch (err) {
     return fail(err instanceof AuthError ? 401 : 500, err instanceof Error ? err.message : "Not allowed.");
   }
@@ -83,6 +85,10 @@ export async function POST(request: Request): Promise<Response> {
     return fail(500, "The upload failed. Please try again.");
   }
 
+  await logActivity(me, "file.upload", `Uploaded ${segments.join("/")} (${(bytes / 1048576).toFixed(1)} MB)`, {
+    path: segments.join("/"),
+    bytes,
+  });
   return Response.json({
     url: "/uploads/" + segments.map(encodeURIComponent).join("/"),
     path: segments.join("/"),

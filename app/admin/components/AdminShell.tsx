@@ -22,6 +22,7 @@ const NAV_ITEMS: { section: AdminSection; label: string; exact?: boolean }[] = [
   { section: "contact", label: "Contact Us" },
   { section: "users", label: "Users & Roles" },
   { section: "sync", label: "Sync from Production" },
+  { section: "activity", label: "Activity Log" },
 ];
 
 export default function AdminShell({ children }: { children: React.ReactNode }) {
