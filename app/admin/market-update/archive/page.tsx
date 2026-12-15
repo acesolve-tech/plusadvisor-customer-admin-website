@@ -6,7 +6,7 @@ import { useToast } from "../../components/ToastProvider";
 import { CATEGORY_KEYS, CATEGORY_LABELS, type CategoryKey } from "../../lib/market-updates";
 import { unwrap } from "../../lib/result";
 import {
-  archiveAvailableAction,
+  archiveSetupAction,
   deleteArchiveAction,
   listArchiveAction,
   restoreArchiveAction,
@@ -32,7 +32,7 @@ const categoryLabel = (key: string) => CATEGORY_LABELS[key as CategoryKey] ?? ke
 
 export default function MarketArchivePage() {
   const toast = useToast();
-  const [available, setAvailable] = useState<boolean | null>(null);
+  const [setupProblems, setSetupProblems] = useState<string[]>([]);
   const [rows, setRows] = useState<ArchiveRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [category, setCategory] = useState<string>("");
@@ -52,9 +52,9 @@ export default function MarketArchivePage() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- loads once on open
     void load();
-    archiveAvailableAction()
-      .then((r) => setAvailable(r.ok && r.data))
-      .catch(() => setAvailable(false));
+    archiveSetupAction()
+      .then((r) => setSetupProblems(r.ok ? r.data : [r.error]))
+      .catch(() => {});
   }, [load]);
 
   const filtered = useMemo(() => {
@@ -113,10 +113,15 @@ export default function MarketArchivePage() {
         </div>
       </div>
 
-      {available === false && (
+      {setupProblems.length > 0 && (
         <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          The archive isn&apos;t connected to Firebase on this server yet (MARKET_ARCHIVE_PREFIX and the Firebase key
-          are missing), so uploading and archiving will fail until that is set up.
+          <p className="font-medium">Firebase isn&apos;t connected on this server yet, so uploading and archiving won&apos;t work:</p>
+          <ul className="mt-1 list-disc pl-5">
+            {setupProblems.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
+          <p className="mt-1">Add the missing settings to the site&apos;s env file, then redeploy (or restart the site).</p>
         </div>
       )}
 
