@@ -27,7 +27,7 @@ export type ActivityQuery = {
 
 const PAGE = 100;
 
-export async function listActivityAction(q: ActivityQuery = {}): Promise<ActionResult<{ rows: ActivityRow[]; more: boolean }>> {
+export async function listActivityAction(q: ActivityQuery = {}): Promise<ActionResult<{ rows: ActivityRow[]; more: boolean; canWrite: boolean }>> {
   return act("Loading the activity log", async () => {
     await requireSection("activity");
     const where: string[] = [];
@@ -46,7 +46,12 @@ export async function listActivityAction(q: ActivityQuery = {}): Promise<ActionR
        ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY id DESC LIMIT ${PAGE + 1}`,
       args,
     );
+    // Can the site actually add lines? (needs the id sequence, granted by scripts/migrate.mjs)
+    const { rows: perm } = await getPool().query(
+      "SELECT has_sequence_privilege('activity_log_id_seq', 'USAGE') AND has_table_privilege('activity_log', 'INSERT') AS ok",
+    );
     return {
+      canWrite: perm[0]?.ok === true,
       rows: rows.slice(0, PAGE).map((r) => ({ ...r, at: (r.at as Date).toISOString() })),
       more: rows.length > PAGE,
     };

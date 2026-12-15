@@ -56,7 +56,9 @@ try {
   const user = client.escapeIdentifier(appUser);
   await client.query(`GRANT USAGE ON SCHEMA public TO ${user}`);
   await client.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ${user}`);
-  console.log(`  ${appUser} can read and write all tables`);
+  // Auto-numbered ids (activity_log) need the sequence too, or every insert is refused.
+  await client.query(`GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO ${user}`);
+  console.log(`  ${appUser} can read and write all tables and sequences`);
 } catch (err) {
   console.error("Migration failed, that file was rolled back:", err.message ?? err);
   failed = true;

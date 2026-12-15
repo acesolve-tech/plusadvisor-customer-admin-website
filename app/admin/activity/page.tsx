@@ -59,6 +59,7 @@ export default function ActivityLogPage() {
   const [search, setSearch] = useState("");
   const [appliedSearch, setAppliedSearch] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
+  const [canWrite, setCanWrite] = useState(true);
 
   const fetchPage = useCallback(
     async (before?: string) => {
@@ -68,6 +69,7 @@ export default function ActivityLogPage() {
         const page = unwrap(await listActivityAction(q));
         setRows((prev) => (before && prev ? [...prev, ...page.rows] : page.rows));
         setMore(page.more);
+        setCanWrite(page.canWrite);
         setError(null);
       } catch (err) {
         setError(err instanceof Error ? err.message : "Failed to load the activity log.");
@@ -141,6 +143,13 @@ export default function ActivityLogPage() {
           Refresh
         </button>
       </form>
+
+      {!canWrite && (
+        <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          New activity can&apos;t be recorded: the website&apos;s database user isn&apos;t allowed to add log lines. Run the
+          deploy script (it runs scripts/migrate.mjs, which grants this) and reload this page.
+        </div>
+      )}
 
       {error && <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
 
