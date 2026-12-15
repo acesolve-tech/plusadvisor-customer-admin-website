@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { logActivity } from "../../../admin/server/activity";
 import {
-  archiveConfigured,
   archiveObjectName,
+  archiveSetupProblems,
   deleteArchiveObject,
   putArchiveObject,
 } from "../../../admin/server/firebase-archive";
@@ -30,7 +30,8 @@ export async function POST(request: Request): Promise<Response> {
   } catch (err) {
     return fail(err instanceof AuthError ? 401 : 500, err instanceof Error ? err.message : "Not allowed.");
   }
-  if (!archiveConfigured()) return fail(503, "The market archive isn't set up on this server.");
+  const problems = archiveSetupProblems();
+  if (problems.length) return fail(503, `The market archive isn't set up on this server: ${problems.join(" ")}`);
 
   const params = new URL(request.url).searchParams;
   const category = params.get("category") ?? "";

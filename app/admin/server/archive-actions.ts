@@ -16,8 +16,8 @@ import type { ActionResult } from "../lib/result";
 import { act } from "./act";
 import { logActivity } from "./activity";
 import {
-  archiveConfigured,
   archiveObjectName,
+  archiveSetupProblems,
   assertArchivePath,
   deleteArchiveObject,
   getArchiveObject,
@@ -54,10 +54,11 @@ function toRow(r: Record<string, unknown>): ArchiveRow {
   };
 }
 
-export async function archiveAvailableAction(): Promise<ActionResult<boolean>> {
+/** Empty list = the archive is ready; otherwise what is missing. */
+export async function archiveSetupAction(): Promise<ActionResult<string[]>> {
   return act("Checking the archive", async () => {
     await requireSection("market-update");
-    return archiveConfigured();
+    return archiveSetupProblems();
   });
 }
 
@@ -73,7 +74,8 @@ export async function listArchiveAction(): Promise<ActionResult<ArchiveRow[]>> {
 export async function archiveMarketAction(id: string): Promise<ActionResult<null>> {
   return act("Archiving the market update", async () => {
     const me = await requireSection("market-update");
-    if (!archiveConfigured()) throw new Error("The market archive isn't set up on this server.");
+    const problems = archiveSetupProblems();
+    if (problems.length) throw new Error(`The market archive isn't set up on this server: ${problems.join(" ")}`);
     const pool = getPool();
     const { rows } = await pool.query("SELECT id, category_key, data FROM market_updates WHERE id = $1", [String(id)]);
     const entry = rows[0];

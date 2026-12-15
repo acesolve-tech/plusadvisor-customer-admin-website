@@ -1,5 +1,6 @@
 import "server-only";
 import { createSign, randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 
 // Firebase Storage for the market archive, through the Google Cloud Storage
@@ -16,14 +17,32 @@ import { readFile } from "node:fs/promises";
 
 const PREFIX_RE = /^[a-z0-9][a-z0-9_-]*\/$/;
 
-function config(): { bucket: string; prefix: string; keyFile: string } | null {
+const keyFilePath = () =>
+  process.env.FIREBASE_BACKUP_KEY ?? (process.platform === "win32" ? "C:\\secrets\\firebase-backup.json" : "");
+
+/** What is missing for the archive to work on this server (empty = ready). */
+export function archiveSetupProblems(): string[] {
+  const problems: string[] = [];
   const bucket = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
   const prefix = process.env.MARKET_ARCHIVE_PREFIX;
-  if (!bucket || !prefix || !PREFIX_RE.test(prefix) || prefix === "backups/") return null;
-  const keyFile =
-    process.env.FIREBASE_BACKUP_KEY ?? (process.platform === "win32" ? "C:\\secrets\\firebase-backup.json" : "");
-  if (!keyFile) return null;
-  return { bucket, prefix, keyFile };
+  if (!bucket) problems.push("NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET is not set in this site's env file.");
+  if (!prefix) problems.push("MARKET_ARCHIVE_PREFIX is not set in this site's env file (e.g. market-archive/).");
+  else if (!PREFIX_RE.test(prefix) || prefix === "backups/") {
+    problems.push(`MARKET_ARCHIVE_PREFIX "${prefix}" is not valid: use lowercase letters, numbers, - or _, ending with "/" (e.g. market-archive/).`);
+  }
+  const keyFile = keyFilePath();
+  if (!keyFile) problems.push("FIREBASE_BACKUP_KEY (path to the Firebase service-account key) is not set.");
+  else if (!existsSync(keyFile)) problems.push(`The Firebase key file was not found at ${keyFile}.`);
+  return problems;
+}
+
+function config(): { bucket: string; prefix: string; keyFile: string } | null {
+  if (archiveSetupProblems().length) return null;
+  return {
+    bucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET!,
+    prefix: process.env.MARKET_ARCHIVE_PREFIX!,
+    keyFile: keyFilePath(),
+  };
 }
 
 export function archiveConfigured(): boolean {
@@ -33,7 +52,7 @@ export function archiveConfigured(): boolean {
 function requireConfig() {
   const cfg = config();
   if (!cfg) {
-    throw new Error("The market archive isn't set up on this server (MARKET_ARCHIVE_PREFIX / Firebase key).");
+    throw new Error(`The market archive isn't set up on this server: ${archiveSetupProblems().join(" ")}`);
   }
   return cfg;
 }
