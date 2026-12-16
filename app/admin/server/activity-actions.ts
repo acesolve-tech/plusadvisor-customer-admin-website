@@ -1,6 +1,7 @@
 "use server";
 
 import { getPool } from "../../lib/db";
+import { PROTECTED_WHITELIST_EMAIL } from "../lib/accounts";
 import type { ActionResult } from "../lib/result";
 import { act } from "./act";
 import { requireSection } from "./session";
@@ -27,11 +28,17 @@ export type ActivityQuery = {
 
 const PAGE = 100;
 
+// The owner account is hidden from the admin. Its lines stay in the table
+// (nothing is deleted); they're only left out of what the log shows.
+const HIDDEN_ACTOR = PROTECTED_WHITELIST_EMAIL;
+const HIDE_OWNER_SQL = (p: string) =>
+  `(actor IS NULL OR lower(actor) <> ${p}) AND summary NOT ILIKE '%' || ${p} || '%' AND COALESCE(details::text, '') NOT ILIKE '%' || ${p} || '%'`;
+
 export async function listActivityAction(q: ActivityQuery = {}): Promise<ActionResult<{ rows: ActivityRow[]; more: boolean; canWrite: boolean }>> {
   return act("Loading the activity log", async () => {
     await requireSection("activity");
-    const where: string[] = [];
-    const args: unknown[] = [];
+    const args: unknown[] = [HIDDEN_ACTOR];
+    const where: string[] = [HIDE_OWNER_SQL("$1")];
     const add = (sql: string, value: unknown) => {
       args.push(value);
       where.push(sql.replace("?", `$${args.length}`));
@@ -63,7 +70,8 @@ export async function listActivityActorsAction(): Promise<ActionResult<string[]>
   return act("Loading the activity log", async () => {
     await requireSection("activity");
     const { rows } = await getPool().query(
-      "SELECT DISTINCT actor FROM activity_log WHERE actor IS NOT NULL ORDER BY actor",
+      "SELECT DISTINCT actor FROM activity_log WHERE actor IS NOT NULL AND lower(actor) <> $1 ORDER BY actor",
+      [HIDDEN_ACTOR],
     );
     return rows.map((r) => r.actor as string);
   });
