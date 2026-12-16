@@ -1,7 +1,7 @@
 "use server";
 
 import { getPool } from "../../lib/db";
-import { isProtectedWhitelistEmail, isValidEmail, whitelistDocId } from "../lib/accounts";
+import { PROTECTED_WHITELIST_EMAIL, isProtectedWhitelistEmail, isValidEmail, whitelistDocId } from "../lib/accounts";
 import type { ActionResult } from "../lib/result";
 import { ROLE_LABELS, isRole, type Role } from "../lib/roles";
 import { act } from "./act";
@@ -26,7 +26,9 @@ export async function listAccounts(): Promise<ActionResult<AccountRow[]>> {
     await requireSection("users");
     const { rows } = await getPool().query(
       `SELECT email, role, created_at, last_login_at, password_hash IS NOT NULL AS has_password
-       FROM admin_users ORDER BY created_at DESC NULLS LAST, email`,
+       FROM admin_users WHERE lower(email) <> $1 ORDER BY created_at DESC NULLS LAST, email`,
+      // The owner account is hidden from the admin (still protected below).
+      [PROTECTED_WHITELIST_EMAIL],
     );
     return rows.map((r) => ({
       email: r.email,
