@@ -4,6 +4,7 @@ import {
   formatPublishedDate,
   type BlogPost,
 } from "../../lib/posts";
+import { embedYouTubeLinks } from "../../lib/youtube-embeds";
 import Hero from "./Hero";
 import ShareButtons from "./ShareButtons";
 import { User } from "lucide-react";
@@ -65,7 +66,9 @@ export default function NewsDetail({ dict, lang, post }: Props) {
           <article className="order-2 lg:order-1 flex-1 min-w-0 px-5 sm:px-10 xl:px-20 py-10 sm:py-14 lg:py-20">
             <div
               className="article-content font-raleway text-navy"
-              dangerouslySetInnerHTML={{ __html: wrapTables(localizeLinks(post.content_html, lang)) }}
+              dangerouslySetInnerHTML={{
+                __html: embedYouTubeLinks(wrapTables(localizeLinks(post.content_html, lang))),
+              }}
             />
           </article>
 
